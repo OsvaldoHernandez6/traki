@@ -1,10 +1,13 @@
-# Reporte social mensual
+# Social Brief · reporte social mensual
 
-Dashboard de Instagram por cliente, en tres actos:
+Producto para community managers: el reporte mensual de Instagram de un cliente y el plan del mes siguiente, en cuatro vistas.
 
-1. **Lo que pasó** — el dato duro del mes contra el mes anterior: 8 KPI, alcance día a día con cada publicación marcada y ritmo de publicación por formato.
-2. **Por qué pasó** — mapa de contenido (alcance × interacción, en cuadrantes), ranking ordenable de publicaciones, formato × acción, pilares, días y horarios, conversación, stories, comunidad y aprendizajes.
-3. **Qué hacer el próximo mes** — repetir / ajustar / dejar, líneas de contenido con mix sugerido y calendario de ideas listas (gancho, copy, CTA y el dato que las justifica). Botones para copiar una idea o el brief completo.
+- **Resumen**: la frase del mes, 3 cifras clave, las 3 publicaciones que mejor funcionaron, los números de la cuenta, el alcance día a día con cada post marcado y los aprendizajes.
+- **Contenido**: el feed del mes como grilla, con lente por alcance, interacción, guardados, compartidos o comentarios (marca Top y Bajo); mapa de cuadrantes; qué formato rinde más; temas que funcionan; cuándo publicar. Cada post abre una **ficha** con sus métricas contra la mediana y la lectura de la IA.
+- **Audiencia**: crecimiento de seguidores, demografía, temas de los comentarios y stories.
+- **Plan del mes siguiente**: repetir, ajustar o dejar; líneas de contenido con mix; ideas listas (portada con el gancho, copy, CTA y el porqué), con **estado de avance** (por hacer, en producción, lista, publicada) y vista de calendario. Botones para copiar el copy o el plan completo.
+
+Marca del producto en `config.json → product`: `name`, `logo` (URL de imagen) y `accent` (color hex). Sirve para venderlo en marca blanca.
 
 Los números se calculan con código. La lectura y el consejo los escribe Claude (`lib/brief.mjs`) a partir de esas métricas, el copy completo, los comentarios y las portadas de los posts destacados.
 
@@ -13,7 +16,7 @@ Un repo y un proyecto de Vercel por cliente. Lo que cambia entre clientes vive e
 ## 1. Publicar un cliente nuevo
 
 1. Sube estos archivos a un repo **privado** en GitHub.
-2. Edita `config.json`: `client.name`, `client.logo` (opcional), `timezone`, `palette` (`niebla`, `lino` o `marfil`) y el bloque `brand` (descripción, público, tono, pilares, qué evitar, objetivo). Mientras mejor sea `brand`, mejores ideas.
+2. Edita `config.json`: `product` (nombre, logo y color del producto), `client.name`, `client.logo` (opcional), `timezone` y el bloque `brand` (descripción, público, tono, pilares, qué evitar, objetivo). Mientras mejor sea `brand`, mejores ideas.
 3. Vercel → *Add New → Project* → importa el repo → Framework preset **Other** → Deploy.
 4. Vercel → Storage → conecta **Upstash (Redis)**. Guarda stories, seguidores y los briefs.
 5. Variables de entorno (Settings → Environment Variables) y luego **Redeploy**:
@@ -42,11 +45,12 @@ Errores de Meta: `190` token inválido · `100` o `200` el usuario del sistema n
 
 ## 3. Cómo funciona
 
-- `index.html` + `assets/app.js` (JS sin dependencias) + `assets/styles.css` (Sistema C: Geist, Instrument Serif, paleta Niebla y tema oscuro Grafito). Sin conexión muestra `assets/sample-data.js`.
+- `index.html` + `assets/app.js` (JS sin dependencias, vistas por `#resumen`, `#contenido`, `#audiencia`, `#plan`) + `assets/styles.css` (Geist e Instrument Serif, tema claro y oscuro). Sin conexión muestra `assets/sample-data.js`.
+- El estado de las ideas se guarda en el navegador de quien lo marca (localStorage).
 - `api/instagram.mjs` → métricas de cuenta, posts, stories, seguidores, demografía y alcance diario.
 - `api/cron-instagram.mjs` → todos los días a las 10:00 UTC guarda stories (duran 24 h), seguidores y demografía. Del día 1 al 3 de cada mes genera el brief del mes anterior.
 - `api/social-brief.mjs` → entrega el brief guardado o lo genera con `lib/brief.mjs`.
-- El acto 3 solo aparece con meses cerrados. Si escribes textos a mano en `config.json → social → "AAAA-MM"` (summary, conclusions, recos, mix, commentTopics, demoInsight), **los tuyos mandan** sobre los de la IA.
+- El plan solo aparece con meses cerrados. Si escribes textos a mano en `config.json → social → "AAAA-MM"` (summary, conclusions, recos, mix, commentTopics, demoInsight), **los tuyos mandan** sobre los de la IA.
 
 ### Definiciones
 

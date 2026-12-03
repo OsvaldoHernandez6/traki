@@ -85,6 +85,14 @@ export function sampleBrief(r) {
   const [y, m] = r.until.slice(0, 7).split('-').map(Number);
   const next = (day) => new Date(Date.UTC(y, m, day)).toISOString().slice(0, 10);
   const tags = { s01: ['Prepara mejor', 'tutorial'], s02: ['Aprende de café', 'pregunta'], s03: ['Producto', 'producto'], s04: ['Detrás del tueste', 'detras de camaras'], s05: ['Promociones', 'oferta'], s06: ['Aprende de café', 'dato'], s07: ['Prepara mejor', 'tutorial'], s08: ['Producto', 'producto'], s09: ['Aprende de café', 'tutorial'], s10: ['Detrás del tueste', 'humor'], s11: ['Promociones', 'oferta'], s12: ['Prepara mejor', 'tutorial'], s13: ['Comunidad', 'humor'], s14: ['Comunidad', 'testimonio'] };
+  const notes = {
+    s01: 'Resultado visible en el primer segundo y un solo método: 4,1 veces la mediana de alcance y 64 compartidos.',
+    s07: 'Mismo formato tutorial que el V60: confirma el patrón con 6.150 de alcance y 48 compartidos.',
+    s06: 'Formato lista para guardar: 96 guardados, el máximo del mes, con 3,1% de tasa de guardado.',
+    s13: 'Humor de identificación: 46 comentarios, la conversación más alta del mes con poco alcance.',
+    s05: 'Afiche de promoción sin gancho: 760 de alcance y ningún compartido.',
+    s11: 'Segunda promo en imagen fija: el alcance más bajo del mes (690).'
+  };
   return {
     month: r.until.slice(0, 7), generatedAt: new Date().toISOString(), model: 'ejemplo',
     basis: { posts: 14, comments: 186, commentsPermission: true, images: 7 },
@@ -123,6 +131,6 @@ export function sampleBrief(r) {
       { fecha: next(23), formato: 'Reel', pilar: 'Promociones', gancho: 'Armamos tu pack de regalo en 15 segundos', copy: 'Elige el café, el método y la taza. Despacho gratis sobre $30.000 hasta el 24.', cta: 'Arma tu pack', porque: 'Las promos en imagen fija no superaron 800 de alcance; probamos la promo en movimiento.', objetivo: 'Tráfico' },
       { fecha: next(28), formato: 'Carrusel', pilar: 'Comunidad', gancho: 'Tu año en café', copy: 'Los cafés más pedidos, el método favorito de la comunidad y lo que viene. Gracias por otro año juntos.', cta: 'Cuéntanos tu favorito', porque: '"Lo que dice tu pedido" fue el post con más comentarios (46).', objetivo: 'Conversación' }
     ],
-    postTags: Object.entries(tags).map(([id, [pilar, gancho]]) => ({ id, pilar, gancho }))
+    postTags: Object.entries(tags).map(([id, [pilar, gancho]]) => ({ id, pilar, gancho, nota: notes[id] || '' }))
   };
 }
