@@ -1,0 +1,20 @@
+{
+  "client": { "name": "NOMBRE DEL CLIENTE", "logo": "" },
+  "locale": "es-CL",
+  "timezone": "America/Santiago",
+  "palette": "niebla",
+  "brand": {
+    "description": "Qué vende la marca y cómo",
+    "audience": "A quién le habla",
+    "tone": "Cómo habla (ej: cercano, con humor, sin tecnicismos)",
+    "pillars": ["Pilar 1", "Pilar 2", "Pilar 3"],
+    "avoid": ["Lo que nunca se dice o se muestra"],
+    "socialGoal": "Objetivo de Instagram"
+  },
+  "strategy": {
+    "default": { "businessObjective": "Objetivo de negocio del cliente" }
+  },
+  "social": {
+    "default": {}
+  }
+}

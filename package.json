@@ -1,0 +1,6 @@
+{
+  "name": "reporte-social",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=20" }
+}

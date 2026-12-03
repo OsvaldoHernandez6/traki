@@ -1,0 +1,13 @@
+{
+  "functions": {
+    "api/instagram.mjs": { "includeFiles": "config.json", "maxDuration": 30 },
+    "api/cron-instagram.mjs": { "includeFiles": "config.json", "maxDuration": 120 },
+    "api/social-brief.mjs": { "includeFiles": "config.json", "maxDuration": 120 }
+  },
+  "crons": [
+    { "path": "/api/cron-instagram", "schedule": "0 10 * * *" }
+  ],
+  "headers": [
+    { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex, nofollow" }] }
+  ]
+}
