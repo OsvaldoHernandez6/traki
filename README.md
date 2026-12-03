@@ -1,11 +1,10 @@
 # Social Brief · reporte social mensual
 
-Producto para community managers: el reporte mensual de Instagram de un cliente y el plan del mes siguiente, en cuatro vistas.
+Producto para community managers y responsables de marca: el mes de Instagram de un cliente y el plan del mes siguiente. Tres vistas:
 
-- **Resumen**: pensado para quien está encima de la marca. Abre con la **conclusión del mes** y 3 o 4 **hallazgos** (funcionó, no funcionó, oportunidad), cada uno con la cifra que lo prueba, qué significa y los posts que lo respaldan. Después, lo que funcionó y lo que no (con sus posts), todas las publicaciones del mes, los números de la cuenta y el día a día.
-- **Contenido**: el feed del mes como grilla, con lente por alcance, interacción, guardados, compartidos o comentarios (marca Top y Bajo); mapa de cuadrantes; qué formato rinde más; temas que funcionan; cuándo publicar. Cada post abre una **ficha** con la foto, el video o el carrusel completo como se publicó, sus métricas contra la mediana y la lectura de la IA.
-- **Audiencia**: crecimiento de seguidores, demografía, temas de los comentarios y stories.
-- **Plan del mes siguiente**: repetir, ajustar o dejar; líneas de contenido con mix; ideas listas (portada con el gancho, copy, CTA y el porqué), con **estado de avance** (por hacer, en producción, lista, publicada) y vista de calendario. Botones para copiar el copy o el plan completo.
+- **Posts** (inicio): la conclusión del mes en una frase, 4 cifras (alcance, interacción, seguidores, posts) y los hallazgos (funcionó, no funcionó, oportunidad). Al tocar un hallazgo se marcan en la grilla los posts que lo respaldan. Debajo, la **grilla del feed** como un perfil de Instagram, con filtros (funcionaron, no funcionaron, por formato), la métrica a mostrar y el orden. Cada post abre un **visor a pantalla completa**: foto, video o carrusel a la izquierda; copy, veredicto, lectura y métricas contra la mediana a la derecha.
+- **Cuenta**: métricas de la cuenta contra el mes anterior, seguidores, alcance diario, rendimiento por formato y por tema, día y horario, audiencia, comentarios y stories.
+- **Plan del mes siguiente**: repetir, ajustar y dejar; líneas de contenido con mix; ideas en lista o calendario, con estado (por hacer, en producción, lista, publicada) y botones para copiar el copy o el plan completo.
 
 Marca del producto en `config.json → product`: `name`, `logo` (URL de imagen) y `accent` (color hex). Sirve para venderlo en marca blanca.
 
@@ -45,7 +44,7 @@ Errores de Meta: `190` token inválido · `100` o `200` el usuario del sistema n
 
 ## 3. Cómo funciona
 
-- `index.html` + `assets/app.js` (JS sin dependencias, vistas por `#resumen`, `#contenido`, `#audiencia`, `#plan`) + `assets/styles.css` (Geist e Instrument Serif, tema claro y oscuro). Sin conexión muestra `assets/sample-data.js`.
+- `index.html` + `assets/app.js` (JS sin dependencias, vistas por `#posts`, `#cuenta`, `#plan`) + `assets/styles.css` (tipografía del sistema, tema claro y oscuro). Sin conexión muestra `assets/sample-data.js`.
 - El estado de las ideas se guarda en el navegador de quien lo marca (localStorage).
 - `api/instagram.mjs` → métricas de cuenta, posts, stories, seguidores, demografía y alcance diario.
 - `api/cron-instagram.mjs` → todos los días a las 10:00 UTC guarda stories (duran 24 h), seguidores y demografía. Del día 1 al 3 de cada mes genera el brief del mes anterior.
