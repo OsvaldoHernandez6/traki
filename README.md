@@ -2,8 +2,8 @@
 
 Producto para community managers: el reporte mensual de Instagram de un cliente y el plan del mes siguiente, en cuatro vistas.
 
-- **Resumen**: la frase del mes, 3 cifras clave, las 3 publicaciones que mejor funcionaron, los números de la cuenta, el alcance día a día con cada post marcado y los aprendizajes.
-- **Contenido**: el feed del mes como grilla, con lente por alcance, interacción, guardados, compartidos o comentarios (marca Top y Bajo); mapa de cuadrantes; qué formato rinde más; temas que funcionan; cuándo publicar. Cada post abre una **ficha** con sus métricas contra la mediana y la lectura de la IA.
+- **Resumen**: pensado para quien está encima de la marca. Abre con la **conclusión del mes** y 3 o 4 **hallazgos** (funcionó, no funcionó, oportunidad), cada uno con la cifra que lo prueba, qué significa y los posts que lo respaldan. Después, lo que funcionó y lo que no (con sus posts), todas las publicaciones del mes, los números de la cuenta y el día a día.
+- **Contenido**: el feed del mes como grilla, con lente por alcance, interacción, guardados, compartidos o comentarios (marca Top y Bajo); mapa de cuadrantes; qué formato rinde más; temas que funcionan; cuándo publicar. Cada post abre una **ficha** con la foto, el video o el carrusel completo como se publicó, sus métricas contra la mediana y la lectura de la IA.
 - **Audiencia**: crecimiento de seguidores, demografía, temas de los comentarios y stories.
 - **Plan del mes siguiente**: repetir, ajustar o dejar; líneas de contenido con mix; ideas listas (portada con el gancho, copy, CTA y el porqué), con **estado de avance** (por hacer, en producción, lista, publicada) y vista de calendario. Botones para copiar el copy o el plan completo.
 

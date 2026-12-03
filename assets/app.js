@@ -258,39 +258,89 @@ function dailyChart(m) {
   </svg>`;
 }
 
-function postCard(m, p, rank) {
-  const k = kindOf(p.kind);
+const FIND = { funciono: ['Funcionó', 'var(--pos)'], no_funciono: ['No funcionó', 'var(--neg)'], oportunidad: ['Oportunidad', 'var(--c-reels)'] };
+
+// Hallazgos calculados cuando todavía no hay lectura de IA.
+function autoFindings(m) {
+  const out = [];
+  const { withReach, medReach, posts } = m;
+  if (!withReach.length) return out;
+  const top = withReach.slice().sort((a, b) => b.reach - a.reach)[0];
+  if (top && medReach) out.push({ tipo: 'funciono', titulo: `El ${kindOf(top.kind).one.toLowerCase()} del ${dayLabel(top.date)} lideró`, cifra: F.dec(top.reach / medReach, 1) + '×', dato: `${F.int(top.reach)} de alcance: ${F.dec(top.reach / medReach, 1)} veces la mediana del mes.`, implicancia: 'Es la referencia de tema y formato para el próximo mes.', posts: [top.id] });
+  const g = {};
+  for (const p of withReach) (g[p.kind] = g[p.kind] || []).push(p);
+  const fr = Object.entries(g).map(([k, l]) => [k, avg(l.map((p) => p.reach)), l]).sort((a, b) => b[1] - a[1]);
+  if (fr.length > 1) {
+    const [bk, bv, bl] = fr[0], [wk, wv] = fr[fr.length - 1];
+    out.push({ tipo: 'oportunidad', titulo: `${kindOf(bk).many} rinden más que ${kindOf(wk).many.toLowerCase()}`, cifra: F.dec(bv / wv, 1) + '×', dato: `${kindOf(bk).many} promediaron ${F.int(bv)} de alcance; ${kindOf(wk).many.toLowerCase()}, ${F.int(wv)}.`, implicancia: bl.length < 3 ? 'Son pocos posts: confirmarlo el próximo mes.' : 'Darle más espacio en el mix.', posts: bl.sort((a, b) => b.reach - a.reach).slice(0, 3).map((p) => p.id) });
+  }
+  const low = posts.filter((p) => p.quad === 'low').sort((a, b) => a.reach - b.reach);
+  if (low.length) out.push({ tipo: 'no_funciono', titulo: `${low.length} ${low.length === 1 ? 'post quedó' : 'posts quedaron'} bajo la mediana en todo`, cifra: String(low.length), dato: `Bajo la mediana en alcance e interacción; el más bajo llegó a ${F.int(low[0].reach)} cuentas.`, implicancia: 'Revisar tema y gancho antes de repetirlos.', posts: low.slice(0, 3).map((p) => p.id) });
+  return out;
+}
+
+const thumbBtn = (m, p) => `<button type="button" class="tb" data-act="post" data-v="${esc(p.id)}" title="${esc(shortCaption(p, 80))}">${cover(p, { text: '', kind: p.kind, thumb: p.thumb, cls: 'mini' })}</button>`;
+
+function postRow(m, p, tone) {
   const vs = m.medReach && p.reach ? p.reach / m.medReach : null;
-  return `<button type="button" class="pcard" data-act="post" data-v="${esc(p.id)}">
-    ${cover(p, { text: shortCaption(p, 90), kind: p.kind, thumb: p.thumb, handle: m.handle })}
-    <div class="pcard-b">
-      <div class="pcard-top"><span class="rank">${rank}</span><span class="muted sm">${esc(dayLabel(p.date))} · ${esc(k.one)}</span></div>
-      <div class="pcard-n"><b>${F.short(p.reach)}</b><span>de alcance${vs ? ` · <strong>${F.dec(vs, 1)}×</strong> la mediana` : ''}</span></div>
-      <div class="pcard-s"><span>${IC.save}${F.int(p.saved)}</span><span>${IC.send}${F.int(p.shares)}</span><span>${IC.bubble}${F.int(p.comments)}</span><span class="er">${F.pct(p.er, 1)} int.</span></div>
-      ${p.aiNote ? `<div class="pcard-note">${esc(p.aiNote)}</div>` : ''}
+  return `<button type="button" class="prow" data-act="post" data-v="${esc(p.id)}">
+    ${cover(p, { text: shortCaption(p, 70), kind: p.kind, thumb: p.thumb, handle: m.handle, cls: 'prow-c' })}
+    <div class="prow-b">
+      <div class="muted sm">${esc(cap(dayLong(p.date)))} · ${esc(kindOf(p.kind).one)}${p.pillar ? ' · ' + esc(p.pillar) : ''}</div>
+      <div class="prow-cap">${esc(shortCaption(p, 90))}</div>
+      <div class="prow-n"><b class="${tone}">${F.short(p.reach)}</b><span>alcance${vs ? ` · ${F.dec(vs, 1)}× la mediana` : ''}</span></div>
+      <div class="pcard-s"><span class="er">${F.pct(p.er, 1)} int.</span><span>${IC.save}${F.int(p.saved)}</span><span>${IC.send}${F.int(p.shares)}</span><span>${IC.bubble}${F.int(p.comments)}</span></div>
+      ${p.aiNote ? `<div class="prow-note">${esc(p.aiNote)}</div>` : ''}
     </div>
   </button>`;
 }
 
 function viewResumen(m) {
-  const { r, T, P, d, sc, posts, prevPosts } = m;
+  const { r, T, P, d, sc, B, posts, prevPosts } = m;
+  const byId = Object.fromEntries(posts.map((p) => [p.id, p]));
   const rate = (t) => (t.reach ? ((t.total_interactions || 0) / t.reach) * 100 : null);
   const dReach = delta(T.reach, P.reach);
   const fol = d?.followers || {};
-  let headline = sc.summary ? esc(sc.summary) : '';
-  if (!headline && dReach.txt !== '—') headline = `Llegamos a ${esc(dReach.txt.replace(/[+−]/, ''))} ${dReach.cls === 'pos' ? 'más' : 'menos'} personas que en ${esc(monthOnly(r.prevMonth))}.`;
-  const big = (label, value, dl, spark, color) => `<div class="hstat"><span class="hl">${label}</span><span class="hv">${value}</span>${deltaChip(dl)}${sparkSvg(spark, { w: 160, h: 36, stroke: color, style: 'width:100%;height:36px;display:block;margin-top:auto' })}</div>`;
-  const hero = `<section class="hero">
-    <div class="hero-l"><span class="pill-m">${esc(cap(monthLong(r.month)))}${r.partial ? ' · en curso' : ''}</span><h1>${headline || 'Así le fue a la cuenta este mes.'}</h1><p class="muted">Comparado con ${esc(monthOnly(r.prevMonth))}${r.partial ? ', mismos días' : ''} · ${F.int(posts.length)} publicaciones en el feed (antes ${F.int(prevPosts.length)})</p></div>
-    <div class="hero-r">
-      ${big('Alcance', F.short(T.reach), dReach, (d?.reachDaily || []).map((x) => x.value), 'var(--accent)')}
-      ${big('Interacción', F.pct(rate(T), 2), deltaPts(rate(T), rate(P)), posts.slice().reverse().map((p) => p.er), 'var(--c-car)')}
-      ${big('Seguidores', fol.delta == null ? F.short(fol.current ?? d?.account?.followers) : (fol.delta >= 0 ? '+' : '−') + F.int(Math.abs(fol.delta)), { txt: F.int(fol.current ?? d?.account?.followers) + ' en total', cls: 'neu', arrow: '' }, (fol.series || []).map((x) => x.value), 'var(--c-img)')}
+  let headline = B?.headline || sc.summary || '';
+  if (!headline && dReach.txt !== '—') headline = `${dReach.cls === 'pos' ? 'Crecimos' : 'Bajamos'} ${dReach.txt.replace(/[+−]/, '')} en alcance frente a ${monthOnly(r.prevMonth)}.`;
+  const sub = B?.headline && sc.summary && sc.summary !== B.headline ? sc.summary : '';
+  const chip = (l, v, dl) => `<div class="vchip"><span>${l}</span><b>${v}</b>${dl ? deltaChip(dl) : ''}</div>`;
+  const verdict = `<section class="verdict">
+    <div class="v-top"><span class="pill-m">${esc(cap(monthLong(r.month)))}${r.partial ? ' · en curso' : ''}</span><span class="muted sm">vs ${esc(monthOnly(r.prevMonth))}${r.partial ? ', mismos días' : ''}</span></div>
+    <span class="v-lbl">Conclusión del mes</span>
+    <h1>${esc(headline || 'Sin datos suficientes para concluir este mes.')}</h1>
+    ${sub ? `<p class="v-sub">${esc(sub)}</p>` : ''}
+    <div class="vchips">
+      ${chip('Alcance', F.short(T.reach), dReach)}
+      ${chip('Interacción', F.pct(rate(T), 2), deltaPts(rate(T), rate(P)))}
+      ${chip('Seguidores', fol.delta == null ? F.short(fol.current ?? d?.account?.followers) : (fol.delta >= 0 ? '+' : '−') + F.int(Math.abs(fol.delta)), null)}
+      ${chip('Publicaciones', F.int(posts.length), delta(posts.length, prevPosts.length, 0))}
     </div>
   </section>`;
 
-  const best = m.withReach.slice().sort((a, b) => b.reach - a.reach).slice(0, 3);
-  const bestHtml = best.length ? `<section class="block">${sectionHead(`Lo que mejor ${em('funcionó')}`, 'Las 3 publicaciones con más alcance. Toca una para ver su ficha.', `<a href="#contenido" class="btn ghost sm">Ver todo el contenido ${IC.right}</a>`)}<div class="pcards">${best.map((p, i) => postCard(m, p, i + 1)).join('')}</div></section>` : `<div class="empty">No hubo publicaciones en el feed este mes.</div>`;
+  const fs = (B?.findings?.length ? B.findings : autoFindings(m)).slice(0, 4);
+  const finds = fs.length ? `<section class="block">${sectionHead(`Los ${em('hallazgos')}`, B?.findings?.length ? 'Lo que explica el mes, con la cifra que lo prueba y los posts detrás.' : 'Calculados con los datos del mes. La lectura de IA llega con el plan.')}
+    <div class="finds" style="grid-template-columns:repeat(${Math.min(3, fs.length)},minmax(0,1fr))">${fs.map((f) => { const [lbl, col] = FIND[f.tipo] || FIND.oportunidad; const ps = (f.posts || []).map((id) => byId[id]).filter(Boolean); return `<article class="find" style="--fc:${col}">
+      <div class="f-top"><span class="f-tag">${lbl}</span>${f.cifra ? `<b class="f-num">${esc(f.cifra)}</b>` : ''}</div>
+      <h3>${esc(f.titulo)}</h3>
+      <p class="f-dato">${esc(f.dato)}</p>
+      ${f.implicancia ? `<p class="f-imp"><span>Qué significa</span>${esc(f.implicancia)}</p>` : ''}
+      ${ps.length ? `<div class="f-posts">${ps.map((p) => thumbBtn(m, p)).join('')}</div>` : ''}
+    </article>`; }).join('')}</div></section>` : '';
+
+  const used = new Set();
+  const pick = (list) => list.filter((p) => !used.has(p.id) && used.add(p.id));
+  let good = pick(posts.filter((p) => p.quad === 'star').sort((a, b) => b.reach - a.reach)).slice(0, 3);
+  if (good.length < 2) good = good.concat(pick(m.withReach.slice().sort((a, b) => b.reach - a.reach)).slice(0, 3 - good.length));
+  const bad = pick(posts.filter((p) => p.quad === 'low').sort((a, b) => (a.reach || 0) - (b.reach || 0))).slice(0, 3);
+  const duo = posts.length ? `<section class="block"><div class="duo">
+    <div class="duo-col">${sectionHead(`Lo que ${em('funcionó')}`, 'Sobre la mediana en alcance e interacción.')}${good.map((p) => postRow(m, p, 'up')).join('') || '<div class="empty">Ningún post superó la mediana en ambas.</div>'}</div>
+    <div class="duo-col">${sectionHead(`Lo que ${em('no')} funcionó`, 'Bajo la mediana en alcance e interacción.')}${bad.map((p) => postRow(m, p, 'down')).join('') || '<div class="empty">Ningún post quedó bajo la mediana en ambas.</div>'}</div>
+  </div></section>` : '<div class="empty">No hubo publicaciones en el feed este mes.</div>';
+
+  const chrono = posts.slice().sort((a, b) => a.date.localeCompare(b.date));
+  const strip = posts.length ? `<section class="block">${sectionHead(`Todas las ${em('publicaciones')}`, `${F.int(posts.length)} en el feed. Toca una para ver la foto o el video y su ficha.`, `<a href="#contenido" class="btn ghost sm">Ver grilla y análisis ${IC.right}</a>`)}
+    <div class="strip">${chrono.map((p) => { const t = tierOf(m, p, 'reach'); return `<button type="button" class="tile st ${t || ''}" data-act="post" data-v="${esc(p.id)}" aria-label="${esc(shortCaption(p, 60))}">${cover(p, { text: shortCaption(p, 60), kind: p.kind, thumb: p.thumb, handle: m.handle, cls: 'tile-c' })}${t ? `<span class="tier ${t}">${t === 'top' ? 'Top' : 'Bajo'}</span>` : ''}<span class="tile-v"><b>${F.short(p.reach)}</b><small>${esc(dayLabel(p.date))}</small></span></button>`; }).join('')}</div></section>` : '';
 
   const kp = [
     ['Alcance', F.int(T.reach), delta(T.reach, P.reach), F.int(P.reach)],
@@ -302,13 +352,20 @@ function viewResumen(m) {
     ['Comentarios', F.int(T.comments), delta(T.comments, P.comments), F.int(P.comments)],
     ['Clics en el perfil', F.int(T.profile_links_taps), delta(T.profile_links_taps, P.profile_links_taps), F.int(P.profile_links_taps)]
   ];
-  const kpis = `<section class="block">${sectionHead(`Los ${em('números')} del mes`, `Toda la cuenta: feed, reels y stories. Entre paréntesis, ${esc(monthOnly(r.prevMonth))}.`)}<div class="kgrid">${kp.map(([l, v, dl, pv]) => `<div class="kcell"><span class="kl">${l}</span><span class="kv">${v}</span><span class="kd">${deltaChip(dl)}<span class="muted sm">(${pv})</span></span></div>`).join('')}</div></section>`;
+  const kpis = `<section class="block">${sectionHead(`La ${em('cuenta')} en números`, `Feed, reels y stories. Entre paréntesis, ${esc(monthOnly(r.prevMonth))}.`)}<div class="kgrid">${kp.map(([l, v, dl, pv]) => `<div class="kcell"><span class="kl">${l}</span><span class="kv">${v}</span><span class="kd">${deltaChip(dl)}<span class="muted sm">(${pv})</span></span></div>`).join('')}</div></section>`;
+  const chart = `<section class="block card">${sectionHead(`El mes ${em('día a día')}`, 'Cada punto es una publicación: color por formato, tamaño por alcance.', `<div class="legend">${['reels', 'car', 'img'].map((k) => `<span><i style="background:${kindOf(k).color}"></i>${kindOf(k).many}</span>`).join('')}</div>`)}${dailyChart(m)}</section>`;
+  return verdict + finds + duo + strip + kpis + chart;
+}
 
-  const chart = `<section class="block card">${sectionHead(`El mes ${em('día a día')}`, 'Cada punto es una publicación: el color es el formato y el tamaño, su alcance.', `<div class="legend">${['reels', 'car', 'img'].map((k) => `<span><i style="background:${kindOf(k).color}"></i>${kindOf(k).many}</span>`).join('')}</div>`)}${dailyChart(m)}</section>`;
-
-  const concl = (sc.conclusions || []).filter((x) => Array.isArray(x) && x[0]);
-  const learn = concl.length ? `<section class="block">${sectionHead(`Lo que ${em('aprendimos')}`, '', `<a href="#plan" class="btn sm">Ver el plan de ${esc(monthOnly(r.nextMonth))} ${IC.right}</a>`)}<div class="learn">${concl.map(([t, dsc], i) => `<article class="lcard"><span class="lnum">${i + 1}</span><h3>${esc(t)}</h3><p>${esc(dsc || '')}</p></article>`).join('')}</div></section>` : '';
-  return hero + bestHtml + kpis + chart + learn;
+// Foto, video o carrusel del post, como se publicó.
+function mediaViewer(m, p) {
+  const slides = Array.isArray(p.slides) ? p.slides.filter((s) => s.url) : [];
+  if (slides.length > 1) {
+    return `<div class="media"><div class="slides" tabindex="0" aria-label="Carrusel de ${slides.length} piezas">${slides.map((s, i) => `<div class="slide">${s.type === 'video' ? `<video src="${esc(s.url)}" ${s.thumb ? `poster="${esc(s.thumb)}"` : ''} controls playsinline preload="metadata"></video>` : `<img src="${esc(s.url)}" alt="Pieza ${i + 1} del carrusel" loading="lazy" referrerpolicy="no-referrer">`}<span class="slide-n">${i + 1}/${slides.length}</span></div>`).join('')}</div><div class="muted sm" style="text-align:center">Desliza para ver las ${slides.length} piezas</div></div>`;
+  }
+  if (p.video) return `<div class="media"><video class="mv" src="${esc(p.video)}" ${p.thumb ? `poster="${esc(p.thumb)}"` : ''} controls playsinline preload="metadata"></video></div>`;
+  if (p.thumb) return `<div class="media"><img class="mv" src="${esc(p.thumb)}" alt="" referrerpolicy="no-referrer"></div>`;
+  return cover(p, { text: shortCaption(p, 120), kind: p.kind, handle: m.handle, cls: 'dr-cover' });
 }
 
 /* ============================================================
@@ -424,7 +481,7 @@ function viewDrawer(m) {
   <aside class="drawer" role="dialog" aria-label="Ficha de la publicación">
     <div class="dr-top"><span class="muted sm">${i + 1} de ${m.posts.length}</span><div style="display:flex;gap:6px"><button type="button" class="ibtn" data-act="postNav" data-v="-1" aria-label="Anterior">${IC.left}</button><button type="button" class="ibtn" data-act="postNav" data-v="1" aria-label="Siguiente">${IC.right}</button><button type="button" class="ibtn" data-act="closePost" aria-label="Cerrar">${IC.close}</button></div></div>
     <div class="dr-body">
-      ${cover(p, { text: shortCaption(p, 120), kind: p.kind, thumb: p.thumb, handle: m.handle, cls: 'dr-cover' })}
+      ${mediaViewer(m, p)}
       <div class="dr-meta"><span class="kpill" style="--k:${k.color}">${k.icon}${k.one}</span><span class="muted sm">${esc(cap(dayLong(p.date)))}${p.hour != null ? ' · ' + pad(p.hour) + ':00' : ''}</span></div>
       ${p.quad ? `<div class="dr-quad" style="--qc:${QUAD[p.quad].color}"><b>${esc(QUAD[p.quad].label)}</b><span>${esc(QUAD[p.quad].act)}</span></div>` : ''}
       ${p.aiNote ? note(esc(p.aiNote)) : ''}

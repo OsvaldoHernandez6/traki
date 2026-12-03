@@ -96,6 +96,12 @@ export function sampleBrief(r) {
   return {
     month: r.until.slice(0, 7), generatedAt: new Date().toISOString(), model: 'ejemplo',
     basis: { posts: 14, comments: 186, commentsPermission: true, images: 7 },
+    headline: 'Los tutoriales de preparación sostienen la cuenta; las promociones en imagen fija ya no llegan a nadie.',
+    findings: [
+      { tipo: 'funciono', titulo: 'Enseñar a preparar es el motor', cifra: '3,0×', dato: 'Los 4 reels tutoriales promediaron 6.190 de alcance contra una mediana de 2.065, y sumaron el 70% de los compartidos.', implicancia: 'Es el formato ancla: dos por semana, un método por video.', posts: ['s01', 's07', 's12'] },
+      { tipo: 'no_funciono', titulo: 'La promo como afiche no se ve', cifra: '690', dato: 'Las 2 promociones en imagen fija quedaron bajo 800 de alcance y sumaron 1 compartido entre las dos.', implicancia: 'La oferta tiene que ir dentro de un uso del producto, no sola.', posts: ['s11', 's05'] },
+      { tipo: 'oportunidad', titulo: 'Las guías se guardan, pero llegan poco', cifra: '3,1%', dato: 'Los carruseles de guía tienen la tasa de guardado más alta del mes, con la mitad del alcance de los reels.', implicancia: 'Convertir la mejor guía en reel o impulsarla con pauta.', posts: ['s06', 's09'] }
+    ],
     social: {
       summary: 'Los tutoriales en reel explican casi la mitad del alcance del feed, y los carruseles educativos son lo que la gente guarda.',
       demoInsight: 'El 41% tiene entre 35 y 44 años y el 57% son mujeres: público que compra para su casa y quiere aprender a preparar mejor.',
