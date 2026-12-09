@@ -76,8 +76,8 @@ const minMonth = () => shiftMonth(thisMonth(), -MONTHS_BACK);
 /* ------------------------------------------------------------
    Estado
    ------------------------------------------------------------ */
-const VIEWS = [['posts', 'Posts'], ['cuenta', 'Cuenta'], ['plan', 'Plan']];
-const hashView = () => { const h = typeof location !== 'undefined' ? location.hash.slice(1) : ''; return VIEWS.some(([v]) => v === h) ? h : 'posts'; };
+const VIEWS = [['resumen', 'Resumen'], ['posts', 'Posts'], ['cuenta', 'Cuenta'], ['plan', 'Plan']];
+const hashView = () => { const h = typeof location !== 'undefined' ? location.hash.slice(1) : ''; return VIEWS.some(([v]) => v === h) ? h : 'resumen'; };
 const state = {
   theme: LS.get('theme', (typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'),
   month: shiftMonth(thisMonth(), -1),
@@ -102,7 +102,14 @@ const IC = {
   ext: svg('<path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/>', 14, 2),
   copy: svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h10"/>', 15),
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 15, 2.2),
-  down: svg('<path d="M6 9l6 6 6-6"/>', 14, 2)
+  down: svg('<path d="M6 9l6 6 6-6"/>', 14, 2),
+  arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>', 15, 2)
+};
+const NAV_IC = {
+  resumen: svg('<path d="M4 20V4M4 20h16"/><path d="M8 15l4-4 3 3 5-6"/>', 18),
+  posts: svg('<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>', 18),
+  cuenta: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', 18),
+  plan: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', 18)
 };
 const KIND = {
   reels: { one: 'Reel', many: 'Reels', icon: IC.reel },
@@ -176,52 +183,146 @@ function autoFindings(m) {
 const vsMed = (m, p, k) => (p[k] != null && m.med[k] ? p[k] / m.med[k] : null);
 
 /* ------------------------------------------------------------
-   Barra superior
+   Menú lateral
    ------------------------------------------------------------ */
-function viewTop(m) {
+function viewSide(m) {
   const prod = CONFIG.product || {};
   const name = CONFIG.client?.name || 'Cliente';
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('') || '·';
   const live = m.d?.source === 'instagram';
   const canPrev = state.month > minMonth(), canNext = state.month < thisMonth();
   const ideas = m.B?.ideas?.length || 0;
-  return `<header class="top"><div class="top-in">
+  const label = (v, l) => (v === 'plan' ? 'Plan de ' + monthOnly(m.r.nextMonth) : l);
+  const badge = (v) => (v === 'posts' && m.posts.length ? m.posts.length : v === 'plan' && ideas ? ideas : '');
+  return `<aside class="side"><div class="side-in">
     <div class="brand">${prod.logo ? `<img src="${esc(prod.logo)}" alt="${esc(prod.name || '')}">` : `<span>${esc(prod.name || 'Social Brief')}</span>`}</div>
-    <div class="acct"><span class="av">${CONFIG.client?.logo ? `<img src="${esc(CONFIG.client.logo)}" alt="">` : esc(initials)}</span><span class="acct-t"><b>${esc(name)}</b><small><i class="${live ? 'on' : ''}"></i>${live ? '@' + esc(m.handle) : m.d ? 'Ejemplo' : 'Conectando'}</small></span></div>
-    <div class="mnav"><button type="button" class="ib" data-act="month" data-v="-1" ${canPrev ? '' : 'disabled'} aria-label="Mes anterior">${IC.left}</button><span class="mlabel">${esc(cap(monthLong(state.month)))}${m.r.partial ? '<small>en curso</small>' : ''}</span><button type="button" class="ib" data-act="month" data-v="1" ${canNext ? '' : 'disabled'} aria-label="Mes siguiente">${IC.right}</button></div>
-    <nav class="tabs" aria-label="Secciones">${VIEWS.map(([v, l]) => `<a href="#${v}" aria-current="${state.view === v ? 'page' : 'false'}">${v === 'plan' ? 'Plan ' + esc(monthOnly(m.r.nextMonth)) : l}${v === 'plan' && ideas ? `<small>${ideas}</small>` : ''}</a>`).join('')}</nav>
-    <button type="button" class="ib theme" data-act="theme" aria-label="${state.theme === 'dark' ? 'Tema claro' : 'Tema oscuro'}">${state.theme === 'dark' ? IC.sun : IC.moon}</button>
-  </div></header>`;
+    <div class="acct"><span class="av">${CONFIG.client?.logo ? `<img src="${esc(CONFIG.client.logo)}" alt="">` : esc(initials)}</span><span class="acct-t"><b>${esc(name)}</b><small><i class="${live ? 'on' : ''}"></i>${live ? '@' + esc(m.handle) : m.d ? 'Datos de ejemplo' : 'Conectando'}</small></span></div>
+    <div class="mnav" aria-label="Mes"><button type="button" class="ib" data-act="month" data-v="-1" ${canPrev ? '' : 'disabled'} aria-label="Mes anterior">${IC.left}</button><span class="mlabel">${esc(cap(monthLong(state.month)))}${m.r.partial ? '<small>en curso</small>' : ''}</span><button type="button" class="ib" data-act="month" data-v="1" ${canNext ? '' : 'disabled'} aria-label="Mes siguiente">${IC.right}</button></div>
+    <nav class="snav" aria-label="Secciones">${VIEWS.map(([v, l]) => `<a href="#${v}" aria-current="${state.view === v ? 'page' : 'false'}">${NAV_IC[v]}<span>${esc(label(v, l))}</span>${badge(v) ? `<small>${badge(v)}</small>` : ''}</a>`).join('')}</nav>
+    <div class="side-f"><button type="button" class="sbtn" data-act="theme">${state.theme === 'dark' ? IC.sun : IC.moon}<span>${state.theme === 'dark' ? 'Tema claro' : 'Tema oscuro'}</span></button></div>
+  </div></aside>`;
 }
 
 /* ------------------------------------------------------------
-   Posts (vista principal)
+   Resumen (vista principal): titular, aprendizajes, gráficos
    ------------------------------------------------------------ */
-function viewPosts(m) {
+const TONE_VAR = { pos: 'var(--pos)', neg: 'var(--neg)', opp: 'var(--opp)' };
+const guessMetric = (f) => { const s = `${f.titulo} ${f.dato}`.toLowerCase(); const hits = [['reach', /alcan/], ['saved', /guard/], ['shares', /compart/], ['comments', /coment|conversa/], ['er', /interacc/]].map(([k, re]) => [k, s.search(re)]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1]); return hits[0]?.[0] || 'reach'; };
+
+function learnChart(m, f, ids, tone) {
+  const [mk, ml, mf] = metricOf(guessMetric(f));
+  const ps = m.posts.filter((p) => p[mk] != null).sort((a, b) => b[mk] - a[mk]);
+  if (ps.length < 3 || !ps.some((p) => ids.has(p.id))) return '';
+  const W = 460, H = 170, T = 22, B = 8, gap = 4, PX = 16;
+  const max = Math.max(...ps.map((p) => p[mk])) || 1;
+  const bw = (W - 2 * PX - gap * (ps.length - 1)) / ps.length;
+  const Y = (v) => T + (H - T - B) * (1 - v / max);
+  const med = m.med[mk];
+  const col = TONE_VAR[tone] || 'var(--accent)';
+  const bars = ps.map((p, i) => {
+    const x = PX + i * (bw + gap), y = Y(p[mk]), on = ids.has(p.id);
+    return `<g class="bar-g" data-act="post" data-v="${esc(p.id)}"><rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${(H - B - y).toFixed(1)}" rx="3" fill="${on ? col : 'var(--bar)'}"/>${on ? `<text x="${(x + bw / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" class="bv">${mf(p[mk])}</text>` : ''}<title>${esc(kindOf(p.kind).one + ' del ' + dayLabel(p.date) + ': ' + mf(p[mk]) + ' de ' + ml.toLowerCase())}</title></g>`;
+  }).join('');
+  const medLine = med ? `<line x1="0" x2="${W}" y1="${Y(med).toFixed(1)}" y2="${Y(med).toFixed(1)}" class="medl"/>` : '';
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${esc(ml)} de cada post del mes">${bars}${medLine}<line x1="0" x2="${W}" y1="${H - B}" y2="${H - B}" stroke="var(--line)"/></svg>
+    <p class="l-cap"><span><i style="background:${col}"></i>Posts de este aprendizaje</span><span><i class="dash"></i>Mediana ${esc(mf(med))}</span><span class="mut">${esc(ml)} por post, de mayor a menor</span></p>`;
+}
+
+function learnCard(m, f, i) {
+  const [lbl, tone] = FIND[f.tipo] || FIND.oportunidad;
+  const ids = new Set(f.posts || []);
+  const chart = ids.size ? learnChart(m, f, ids, tone) : '';
+  return `<article class="learn ${tone}">
+    <div class="l-txt">
+      <p class="l-tag">${lbl}</p>
+      ${f.cifra ? `<p class="l-num">${esc(f.cifra)}</p>` : ''}
+      <h3>${esc(f.titulo)}</h3>
+      <p class="l-dato">${esc(f.dato)}</p>
+      ${f.implicancia ? `<p class="l-imp"><b>Qué hacer</b>${esc(f.implicancia)}</p>` : ''}
+      ${ids.size ? `<button type="button" class="lnk" data-act="goFind" data-v="${i}">Ver ${ids.size === 1 ? 'el post' : `los ${ids.size} posts`} ${IC.arrow}</button>` : ''}
+    </div>
+    ${chart ? `<div class="l-chart">${chart}</div>` : ''}
+  </article>`;
+}
+
+function scatterChart(m) {
+  const ps = m.posts.filter((p) => p.reach && p.er != null);
+  if (ps.length < 3) return '<p class="empty">Faltan posts con métricas para este gráfico.</p>';
+  const W = 480, H = 300, L = 44, R = 12, T = 14, B = 30;
+  const xmax = Math.max(...ps.map((p) => p.reach)) * 1.08, ymax = Math.max(...ps.map((p) => p.er)) * 1.15;
+  const X = (v) => L + (W - L - R) * (v / xmax), Y = (v) => T + (H - T - B) * (1 - v / ymax);
+  const mx = X(m.medReach), my = Y(m.medEr);
+  const C = { star: 'var(--pos)', low: 'var(--neg)', niche: 'var(--opp)', wide: 'var(--accent)' };
+  const q = (x, y, anchor, t) => `<text x="${x}" y="${y}" text-anchor="${anchor}" class="ql">${t}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Alcance contra interacción de cada post">
+    ${[0.5, 1].map((f) => `<text x="${L - 6}" y="${(Y((ymax / 1.15) * f) + 4).toFixed(1)}" text-anchor="end" class="ax">${F.pct((ymax / 1.15) * f, 0)}</text>`).join('')}
+    ${[0.5, 1].map((f) => `<text x="${X((xmax / 1.08) * f).toFixed(1)}" y="${H - 8}" text-anchor="middle" class="ax">${F.short((xmax / 1.08) * f)}</text>`).join('')}
+    <line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="var(--line)"/><line x1="${L}" x2="${L}" y1="${T}" y2="${H - B}" stroke="var(--line)"/>
+    <line x1="${mx.toFixed(1)}" x2="${mx.toFixed(1)}" y1="${T}" y2="${H - B}" class="medl"/><line x1="${L}" x2="${W - R}" y1="${my.toFixed(1)}" y2="${my.toFixed(1)}" class="medl"/>
+    ${q(W - R - 4, T + 12, 'end', 'Repetir')}${q(L + 8, T + 12, 'start', 'Impulsar con pauta')}${q(W - R - 4, H - B - 8, 'end', 'Mejorar el cierre')}${q(L + 8, H - B - 8, 'start', 'Revisar')}
+    ${ps.map((p) => `<g class="dot" data-act="post" data-v="${esc(p.id)}"><circle cx="${X(p.reach).toFixed(1)}" cy="${Y(p.er).toFixed(1)}" r="7" fill="${C[p.quad] || 'var(--mut)'}" stroke="var(--bg)" stroke-width="2"/><title>${esc(shortCaption(p, 50))} · ${F.int(p.reach)} de alcance · ${F.pct(p.er, 1)} de interacción</title></g>`).join('')}
+  </svg>
+  <p class="l-cap"><span class="mut">Horizontal: alcance. Vertical: interacción. Las líneas son la mediana del mes. Toca un punto para ver el post.</span></p>`;
+}
+
+function formatChart(m) {
+  const g = {};
+  for (const p of m.posts.filter((x) => x.reach)) (g[p.kind] = g[p.kind] || []).push(p);
+  const rows = Object.entries(g).map(([k, l]) => [k, l.length, avg(l.map((p) => p.reach)), avg(l.map((p) => p.er)), avg(l.map((p) => p.saved))]).sort((a, b) => b[2] - a[2]);
+  if (!rows.length) return '<p class="empty">Sin posts este mes.</p>';
+  const max = rows[0][2] || 1;
+  return `<div class="fbars">${rows.map(([k, n, rr, e, s], i) => `<div class="fb">
+      <div class="fb-h"><span>${kindOf(k).icon}<b>${kindOf(k).many}</b><small>${n} ${n === 1 ? 'post' : 'posts'}</small></span><strong>${F.short(rr)}</strong></div>
+      <div class="fb-bar"><i style="width:${((rr / max) * 100).toFixed(1)}%;${i === 0 ? 'background:var(--text)' : ''}"></i></div>
+      <p class="fb-s">${F.pct(e, 1)} de interacción · ${F.dec(s, 0)} guardados promedio</p>
+    </div>`).join('')}</div>`;
+}
+
+function viewResumen(m) {
   const { r, T, P, d, sc, B, posts, prevPosts, findings } = m;
   const rate = (t) => (t.reach ? ((t.total_interactions || 0) / t.reach) * 100 : null);
   const fol = d?.followers || {};
   const dReach = delta(T.reach, P.reach);
   let headline = B?.headline || sc.summary || '';
   if (!headline && dReach.txt !== '—') headline = `El alcance ${dReach.cls === 'pos' ? 'subió' : 'bajó'} ${dReach.txt.replace(/[+−]/, '')} frente a ${monthOnly(r.prevMonth)}.`;
+  const lede = B?.headline && sc.summary && sc.summary !== B.headline ? sc.summary : '';
 
-  const summary = `<section class="sum">
+  const hero = `<section class="hero">
     <p class="kick">${esc(cap(monthLong(r.month)))}${r.partial ? ', hasta hoy' : ''} · comparado con ${esc(monthOnly(r.prevMonth))}</p>
     <h1>${esc(headline || 'Todavía no hay datos suficientes para este mes.')}</h1>
+    ${lede ? `<p class="lede">${esc(lede)}</p>` : ''}
     <dl class="nums">
-      <div><dt>Alcance</dt><dd>${F.short(T.reach)} ${dspan(dReach)}</dd></div>
-      <div><dt>Interacción</dt><dd>${F.pct(rate(T), 1)} ${dspan(deltaPts(rate(T), rate(P)))}</dd></div>
-      <div><dt>Seguidores</dt><dd>${fol.delta == null ? F.short(fol.current ?? d?.account?.followers) : (fol.delta >= 0 ? '+' : '−') + F.int(Math.abs(fol.delta))} <span class="dl">${fol.delta == null ? '' : F.short(fol.current ?? d?.account?.followers) + ' total'}</span></dd></div>
-      <div><dt>Posts</dt><dd>${F.int(posts.length)} <span class="dl">${F.int(prevPosts.length)} en ${esc(MES[Number(r.prevMonth.slice(5)) - 1])}</span></dd></div>
+      <div><dt>Alcance</dt><dd>${F.short(T.reach)}</dd><span>${dspan(dReach)} vs ${esc(MES[Number(r.prevMonth.slice(5)) - 1])}</span></div>
+      <div><dt>Interacción</dt><dd>${F.pct(rate(T), 1)}</dd><span>${dspan(deltaPts(rate(T), rate(P)))}</span></div>
+      <div><dt>Seguidores</dt><dd>${fol.delta == null ? F.short(fol.current ?? d?.account?.followers) : (fol.delta >= 0 ? '+' : '−') + F.int(Math.abs(fol.delta))}</dd><span class="dl">${fol.delta == null ? '' : F.short(fol.current ?? d?.account?.followers) + ' en total'}</span></div>
+      <div><dt>Posts</dt><dd>${F.int(posts.length)}</dd><span class="dl">${F.int(prevPosts.length)} en ${esc(MES[Number(r.prevMonth.slice(5)) - 1])}</span></div>
     </dl>
   </section>`;
 
-  const fsel = state.find != null && findings[state.find] ? state.find : null;
-  const findsHtml = findings.length ? `<section class="finds" aria-label="Hallazgos">
-    ${findings.map((f, i) => { const [lbl, tone] = FIND[f.tipo] || FIND.oportunidad; return `<button type="button" class="find ${tone}" data-act="find" data-v="${i}" aria-pressed="${fsel === i}">
-      <span class="f-l">${lbl}</span><span class="f-t">${esc(f.titulo)}</span>${f.cifra ? `<span class="f-n">${esc(f.cifra)}</span>` : ''}</button>`; }).join('')}
-    ${fsel != null ? `<div class="f-detail"><p>${esc(findings[fsel].dato)}</p>${findings[fsel].implicancia ? `<p class="f-imp">${esc(findings[fsel].implicancia)}</p>` : ''}${(findings[fsel].posts || []).length ? '<p class="f-hint">Los posts de este hallazgo están marcados en la grilla.</p>' : ''}</div>` : ''}
+  const learns = findings.length ? `<section class="sec">
+    <div class="sec-h"><h2>Aprendizajes</h2><p class="sub">Lo que dejó el mes, con los posts que lo explican.</p></div>
+    <div class="learns">${findings.map((f, i) => learnCard(m, f, i)).join('')}</div>
   </section>` : '';
+
+  const charts = `<section class="sec">
+    <div class="sec-h"><h2>El mes en gráficos</h2></div>
+    <div class="charts">
+      <figure class="card wide"><figcaption><h3>Alcance diario</h3><p class="sub">Las barras oscuras son días con publicación en el feed.</p></figcaption>${dailyChart(m)}</figure>
+      <figure class="card"><figcaption><h3>Qué funcionó, post a post</h3><p class="sub">Alcance contra interacción.</p></figcaption>${scatterChart(m)}</figure>
+      <figure class="card"><figcaption><h3>Por formato</h3><p class="sub">Alcance promedio por publicación.</p></figcaption>${formatChart(m)}</figure>
+    </div>
+  </section>`;
+  return hero + learns + charts;
+}
+
+/* ------------------------------------------------------------
+   Posts
+   ------------------------------------------------------------ */
+function viewPosts(m) {
+  const { r, posts, findings } = m;
+  const fsel = state.find != null && findings[state.find] ? state.find : null;
+  const head = `<div class="page-h"><div><h1>Posts</h1><p class="sub">${F.int(posts.length)} publicaciones en el feed · ${esc(cap(monthLong(r.month)))}</p></div></div>`;
+  const fbar = fsel != null ? (() => { const f = findings[fsel]; const [lbl, tone] = FIND[f.tipo] || FIND.oportunidad; return `<div class="fbar ${tone}"><p><b>${lbl}</b>${esc(f.titulo)}</p><button type="button" class="btn ghost" data-act="find" data-v="${fsel}">${IC.close.replace('width="22" height="22"', 'width="14" height="14"')}Ver todos</button></div>`; })() : '';
 
   const [mk, ml, mf] = metricOf(state.metric);
   const counts = { all: posts.length, star: posts.filter((p) => p.quad === 'star').length, low: posts.filter((p) => p.quad === 'low').length, reels: posts.filter((p) => p.kind === 'reels').length, car: posts.filter((p) => p.kind === 'car').length, img: posts.filter((p) => p.kind === 'img').length };
@@ -243,7 +344,7 @@ function viewPosts(m) {
       <span class="t-d">${esc(dayLabel(p.date))}</span>
     </button>`; }).join('')}</div>` : `<p class="empty">${posts.length ? 'Ningún post en este filtro.' : 'No hubo publicaciones en el feed este mes.'}</p>`;
   const legend = posts.length ? `<p class="legend">Cada post muestra ${ml.toLowerCase()} y cuántas veces la mediana del mes (${mf(m.med[mk])}). Verde: 1,25× o más. Rojo: 0,75× o menos.</p>` : '';
-  return summary + findsHtml + `<section class="feed">${tools}${grid}${legend}</section>`;
+  return head + fbar + `<section class="feed">${tools}${grid}${legend}</section>`;
 }
 
 /* ------------------------------------------------------------
@@ -339,7 +440,6 @@ function viewCuenta(m) {
   }
   const followers = `<section class="panel"><h2>Seguidores</h2><p class="big">${F.int(fol.current ?? d?.account?.followers)}</p><p class="sub">${fol.delta != null ? `${fol.delta >= 0 ? '+' : '−'}${F.int(Math.abs(fol.delta))} en ${esc(monthOnly(r.month))}` : 'El historial se registra desde que se conecta la cuenta.'}</p>${folChart}</section>`;
 
-  const daily = `<section class="panel wide"><h2>Alcance diario</h2><p class="sub">En negro, los días con publicación en el feed.</p>${dailyChart(m)}</section>`;
 
   const byKind = {};
   for (const p of posts) (byKind[p.kind] = byKind[p.kind] || []).push(p);
@@ -388,7 +488,7 @@ function viewCuenta(m) {
   const conv = topics.length ? `<section class="panel"><h2>Comentarios</h2><p class="sub">${sc.topicsNote ? esc(sc.topicsNote) : 'Temas de los comentarios del mes.'}</p>${topics.map(([l, v, tag]) => `<div class="hb ${tag === 'neg' ? 'neg' : ''}"><span>${esc(l)}${tag === 'neg' ? ' · atender' : ''}</span><div><i style="width:${clamp(Number(v) || 0, 0, 100)}%"></i></div><b>${F.int(v)}%</b></div>`).join('')}</section>` : '';
   const stories = d?.stories?.cur || [];
   const st = `<section class="panel"><h2>Stories</h2>${stories.length ? `<dl class="vx"><div><dt>Publicadas</dt><dd>${F.int(stories.length)}</dd></div><div><dt>Días con stories</dt><dd>${F.int(new Set(stories.map((s) => s.date)).size)}</dd></div><div><dt>Alcance promedio</dt><dd>${F.int(avg(stories.map((s) => s.reach)))}</dd></div><div><dt>Respuestas</dt><dd>${F.int(sum(stories.map((s) => s.replies)))}</dd></div></dl>` : `<p class="empty">${d?.stories?.tracking ? 'No hay stories registradas este mes.' : 'Para medir stories hay que conectar Upstash en Vercel.'}</p>`}</section>`;
-  return `<div class="panels">${metrics}${followers}${daily}${fmt}${pillars}${when}${audience}${conv}${st}</div>`;
+  return `<div class="page-h"><div><h1>Cuenta</h1><p class="sub">Todo el detalle de ${esc(monthLong(r.month))}.</p></div></div><div class="panels">${metrics}${followers}${fmt}${pillars}${when}${audience}${conv}${st}</div>`;
 }
 
 /* ------------------------------------------------------------
@@ -451,12 +551,14 @@ function viewPlan(m) {
 function view() {
   const m = model();
   const accent = CONFIG.product?.accent;
-  const body = !m.d ? '<p class="empty">Cargando Instagram…</p>' : state.view === 'cuenta' ? viewCuenta(m) : state.view === 'plan' ? viewPlan(m) : viewPosts(m);
+  const body = !m.d ? '<p class="empty">Cargando Instagram…</p>' : state.view === 'cuenta' ? viewCuenta(m) : state.view === 'plan' ? viewPlan(m) : state.view === 'posts' ? viewPosts(m) : viewResumen(m);
   return `<div class="app ${state.theme === 'dark' ? 'dark' : 'light'}"${accent && /^#[0-9a-f]{3,8}$/i.test(accent) ? ` style="--accent:${accent}"` : ''}>
-    ${viewTop(m)}
-    ${state.note && m.d?.source === 'sample' ? `<p class="notice">Datos de ejemplo. ${esc(String(state.note.message || 'Instagram no está conectado').replace(/\.+$/, ''))}.</p>` : ''}
-    <main class="page ${state.loading ? 'loading' : ''}" aria-busy="${!!state.loading}">${body}</main>
-    <footer class="foot">Datos: API de Instagram (Meta)${m.B ? ` · Análisis del ${esc(dayLabel((m.B.generatedAt || new Date().toISOString()).slice(0, 10)))}` : ''}</footer>
+    ${viewSide(m)}
+    <div class="main">
+      ${state.note && m.d?.source === 'sample' ? `<p class="notice">Datos de ejemplo. ${esc(String(state.note.message || 'Instagram no está conectado').replace(/\.+$/, ''))}.</p>` : ''}
+      <main class="page ${state.loading ? 'loading' : ''}" aria-busy="${!!state.loading}">${body}</main>
+      <footer class="foot">Datos: API de Instagram (Meta)${m.B ? ` · Análisis del ${esc(dayLabel((m.B.generatedAt || new Date().toISOString()).slice(0, 10)))}` : ''}</footer>
+    </div>
     ${state.post ? viewViewer(m) : ''}
   </div>`;
 }
@@ -532,6 +634,7 @@ const ACTIONS = {
   month: (v) => { const n = shiftMonth(state.month, Number(v)); if (n < minMonth() || n > thisMonth()) return; state.month = n; reloadData(); },
   filter: (v) => { state.filter = v; state.find = null; render(); },
   find: (v) => { state.find = state.find === Number(v) ? null : Number(v); state.filter = 'all'; render(); },
+  goFind: (v) => { state.find = Number(v); state.filter = 'all'; state.sort = 'date'; if (location.hash === '#posts') { render(); window.scrollTo(0, 0); } else location.hash = 'posts'; },
   metric: (v) => { state.metric = v; render(); },
   sort: (v) => { state.sort = v; render(); },
   post: (v) => { state.post = v; state.slide = 0; render(); },
