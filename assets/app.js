@@ -76,7 +76,7 @@ const minMonth = () => shiftMonth(thisMonth(), -MONTHS_BACK);
 /* ------------------------------------------------------------
    Estado
    ------------------------------------------------------------ */
-const VIEWS = [['resumen', 'Resumen'], ['posts', 'Posts'], ['cuenta', 'Cuenta'], ['plan', 'Plan']];
+const VIEWS = [['resumen', 'Resumen del mes'], ['publicaciones', 'Publicaciones del mes'], ['comunidad', 'Tu comunidad'], ['plan', 'Plan']];
 const hashView = () => { const h = typeof location !== 'undefined' ? location.hash.slice(1) : ''; return VIEWS.some(([v]) => v === h) ? h : 'resumen'; };
 const state = {
   theme: LS.get('theme', (typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light'),
@@ -84,7 +84,7 @@ const state = {
   view: hashView(),
   social: null, note: null, loading: false, brief: {},
   metric: 'reach', filter: 'all', find: null, sort: 'date',
-  post: null, slide: 0, idea: null, ideaMode: 'list', copied: ''
+  post: null, slide: 0, idea: null, ideaMode: 'cal', copied: ''
 };
 
 /* ------------------------------------------------------------
@@ -107,8 +107,8 @@ const IC = {
 };
 const NAV_IC = {
   resumen: svg('<path d="M4 20V4M4 20h16"/><path d="M8 15l4-4 3 3 5-6"/>', 18),
-  posts: svg('<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>', 18),
-  cuenta: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', 18),
+  publicaciones: svg('<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>', 18),
+  comunidad: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/><circle cx="12" cy="8" r="0"/><path d="M4 21a8 8 0 0 1 16 0"/>', 18),
   plan: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', 18)
 };
 const KIND = {
@@ -193,10 +193,10 @@ function viewSide(m) {
   const canPrev = state.month > minMonth(), canNext = state.month < thisMonth();
   const ideas = m.B?.ideas?.length || 0;
   const label = (v, l) => (v === 'plan' ? 'Plan de ' + monthOnly(m.r.nextMonth) : l);
-  const badge = (v) => (v === 'posts' && m.posts.length ? m.posts.length : v === 'plan' && ideas ? ideas : '');
+  const badge = (v) => (v === 'publicaciones' && m.posts.length ? m.posts.length : v === 'plan' && ideas ? ideas : '');
   return `<aside class="side"><div class="side-in">
-    <div class="brand">${prod.logo ? `<img src="${esc(prod.logo)}" alt="${esc(prod.name || '')}">` : `<span>${esc(prod.name || 'Social Brief')}</span>`}</div>
-    <div class="acct"><span class="av">${CONFIG.client?.logo ? `<img src="${esc(CONFIG.client.logo)}" alt="">` : esc(initials)}</span><span class="acct-t"><b>${esc(name)}</b><small><i class="${live ? 'on' : ''}"></i>${live ? '@' + esc(m.handle) : m.d ? 'Datos de ejemplo' : 'Conectando'}</small></span></div>
+    <div class="brand">${prod.logo ? `<img src="${esc(prod.logo)}" alt="${esc(prod.name || '')}">` : `<span>${esc(prod.name || 'Social Brief')}<i class="bdot"></i></span>`}<small>/ instagram</small></div>
+    <div class="acct"><span class="av">${CONFIG.client?.logo ? `<img src="${esc(CONFIG.client.logo)}" alt="">` : esc(initials)}</span><span class="acct-t"><b>${esc(name)}</b><small><i class="${live ? 'on' : ''}"></i>${live ? 'En vivo · @' + esc(m.handle) : m.d ? 'Datos de ejemplo' : 'Conectando'}</small></span></div>
     <div class="mnav" aria-label="Mes"><button type="button" class="ib" data-act="month" data-v="-1" ${canPrev ? '' : 'disabled'} aria-label="Mes anterior">${IC.left}</button><span class="mlabel">${esc(cap(monthLong(state.month)))}${m.r.partial ? '<small>en curso</small>' : ''}</span><button type="button" class="ib" data-act="month" data-v="1" ${canNext ? '' : 'disabled'} aria-label="Mes siguiente">${IC.right}</button></div>
     <nav class="snav" aria-label="Secciones">${VIEWS.map(([v, l]) => `<a href="#${v}" aria-current="${state.view === v ? 'page' : 'false'}">${NAV_IC[v]}<span>${esc(label(v, l))}</span>${badge(v) ? `<small>${badge(v)}</small>` : ''}</a>`).join('')}</nav>
     <div class="side-f"><button type="button" class="sbtn" data-act="theme">${state.theme === 'dark' ? IC.sun : IC.moon}<span>${state.theme === 'dark' ? 'Tema claro' : 'Tema oscuro'}</span></button></div>
@@ -206,7 +206,8 @@ function viewSide(m) {
 /* ------------------------------------------------------------
    Resumen (vista principal): titular, aprendizajes, gráficos
    ------------------------------------------------------------ */
-const TONE_VAR = { pos: 'var(--pos)', neg: 'var(--neg)', opp: 'var(--opp)' };
+const TONE_VAR = { pos: 'var(--g)', neg: 'var(--c)', opp: 'var(--s)' };
+const markHead = (h) => { const x = String(h).match(/^(.{12,90}?)\s*([;:—])\s*(.+)$/); return x ? `<mark>${esc(x[1])}</mark>${x[2] === '—' ? ' —' : esc(x[2])} ${esc(x[3])}` : esc(h); };
 const guessMetric = (f) => { const s = `${f.titulo} ${f.dato}`.toLowerCase(); const hits = [['reach', /alcan/], ['saved', /guard/], ['shares', /compart/], ['comments', /coment|conversa/], ['er', /interacc/]].map(([k, re]) => [k, s.search(re)]).filter(([, i]) => i >= 0).sort((a, b) => a[1] - b[1]); return hits[0]?.[0] || 'reach'; };
 
 function learnChart(m, f, ids, tone) {
@@ -234,7 +235,7 @@ function learnCard(m, f, i) {
   const chart = ids.size ? learnChart(m, f, ids, tone) : '';
   return `<article class="learn ${tone}">
     <div class="l-txt">
-      <p class="l-tag">${lbl}</p>
+      <p class="l-tag"><i></i>${lbl}</p>
       ${f.cifra ? `<p class="l-num">${esc(f.cifra)}</p>` : ''}
       <h3>${esc(f.titulo)}</h3>
       <p class="l-dato">${esc(f.dato)}</p>
@@ -252,7 +253,7 @@ function scatterChart(m) {
   const xmax = Math.max(...ps.map((p) => p.reach)) * 1.08, ymax = Math.max(...ps.map((p) => p.er)) * 1.15;
   const X = (v) => L + (W - L - R) * (v / xmax), Y = (v) => T + (H - T - B) * (1 - v / ymax);
   const mx = X(m.medReach), my = Y(m.medEr);
-  const C = { star: 'var(--pos)', low: 'var(--neg)', niche: 'var(--opp)', wide: 'var(--accent)' };
+  const C = { star: 'var(--g)', low: 'var(--c)', niche: 'var(--s)', wide: 'var(--l)' };
   const q = (x, y, anchor, t) => `<text x="${x}" y="${y}" text-anchor="${anchor}" class="ql">${t}</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Alcance contra interacción de cada post">
     ${[0.5, 1].map((f) => `<text x="${L - 6}" y="${(Y((ymax / 1.15) * f) + 4).toFixed(1)}" text-anchor="end" class="ax">${F.pct((ymax / 1.15) * f, 0)}</text>`).join('')}
@@ -273,7 +274,7 @@ function formatChart(m) {
   const max = rows[0][2] || 1;
   return `<div class="fbars">${rows.map(([k, n, rr, e, s], i) => `<div class="fb">
       <div class="fb-h"><span>${kindOf(k).icon}<b>${kindOf(k).many}</b><small>${n} ${n === 1 ? 'post' : 'posts'}</small></span><strong>${F.short(rr)}</strong></div>
-      <div class="fb-bar"><i style="width:${((rr / max) * 100).toFixed(1)}%;${i === 0 ? 'background:var(--text)' : ''}"></i></div>
+      <div class="fb-bar"><i style="width:${((rr / max) * 100).toFixed(1)}%;${i === 0 ? 'background:var(--g)' : ''}"></i></div>
       <p class="fb-s">${F.pct(e, 1)} de interacción · ${F.dec(s, 0)} guardados promedio</p>
     </div>`).join('')}</div>`;
 }
@@ -288,8 +289,8 @@ function viewResumen(m) {
   const lede = B?.headline && sc.summary && sc.summary !== B.headline ? sc.summary : '';
 
   const hero = `<section class="hero">
-    <p class="kick">${esc(cap(monthLong(r.month)))}${r.partial ? ', hasta hoy' : ''} · comparado con ${esc(monthOnly(r.prevMonth))}</p>
-    <h1>${esc(headline || 'Todavía no hay datos suficientes para este mes.')}</h1>
+    <p class="kick"><span class="tag">/ resumen del mes</span><span class="mono">${esc(monthLong(r.month).toUpperCase())}${r.partial ? ' · HASTA HOY' : ''} · VS ${esc(monthOnly(r.prevMonth).toUpperCase())}</span></p>
+    <h1>${headline ? markHead(headline) : 'Todavía no hay datos suficientes para este mes.'}</h1>
     ${lede ? `<p class="lede">${esc(lede)}</p>` : ''}
     <dl class="nums">
       <div><dt>Alcance</dt><dd>${F.short(T.reach)}</dd><span>${dspan(dReach)} vs ${esc(MES[Number(r.prevMonth.slice(5)) - 1])}</span></div>
@@ -300,14 +301,14 @@ function viewResumen(m) {
   </section>`;
 
   const learns = findings.length ? `<section class="sec">
-    <div class="sec-h"><h2>Aprendizajes</h2><p class="sub">Lo que dejó el mes, con los posts que lo explican.</p></div>
+    <div class="sec-h"><span class="tag">/ aprendizajes</span><h2>Lo que dejó el mes</h2><p class="sub">Cada uno con los posts que lo explican.</p></div>
     <div class="learns">${findings.map((f, i) => learnCard(m, f, i)).join('')}</div>
   </section>` : '';
 
   const charts = `<section class="sec">
-    <div class="sec-h"><h2>El mes en gráficos</h2></div>
+    <div class="sec-h"><span class="tag">/ datos</span><h2>El mes en gráficos</h2></div>
     <div class="charts">
-      <figure class="card wide"><figcaption><h3>Alcance diario</h3><p class="sub">Las barras oscuras son días con publicación en el feed.</p></figcaption>${dailyChart(m)}</figure>
+      <figure class="card wide"><figcaption><h3>Alcance diario</h3><p class="sub">Verde: días con publicación en el feed.</p></figcaption>${dailyChart(m)}</figure>
       <figure class="card"><figcaption><h3>Qué funcionó, post a post</h3><p class="sub">Alcance contra interacción.</p></figcaption>${scatterChart(m)}</figure>
       <figure class="card"><figcaption><h3>Por formato</h3><p class="sub">Alcance promedio por publicación.</p></figcaption>${formatChart(m)}</figure>
     </div>
@@ -321,7 +322,7 @@ function viewResumen(m) {
 function viewPosts(m) {
   const { r, posts, findings } = m;
   const fsel = state.find != null && findings[state.find] ? state.find : null;
-  const head = `<div class="page-h"><div><h1>Posts</h1><p class="sub">${F.int(posts.length)} publicaciones en el feed · ${esc(cap(monthLong(r.month)))}</p></div></div>`;
+  const head = `<div class="page-h"><div><span class="tag">/ publicaciones</span><h1>Publicaciones del mes</h1><p class="sub">${F.int(posts.length)} publicaciones en el feed · ${esc(cap(monthLong(r.month)))}</p></div></div>`;
   const fbar = fsel != null ? (() => { const f = findings[fsel]; const [lbl, tone] = FIND[f.tipo] || FIND.oportunidad; return `<div class="fbar ${tone}"><p><b>${lbl}</b>${esc(f.titulo)}</p><button type="button" class="btn ghost" data-act="find" data-v="${fsel}">${IC.close.replace('width="22" height="22"', 'width="14" height="14"')}Ver todos</button></div>`; })() : '';
 
   const [mk, ml, mf] = metricOf(state.metric);
@@ -412,7 +413,7 @@ function dailyChart(m) {
   const postDays = {};
   for (const p of posts) (postDays[p.date] = postDays[p.date] || []).push(p);
   const valAt = Object.fromEntries(vals.map((s) => [s.date, s.value]));
-  const bars = days.map((k, i) => { const v = valAt[k]; if (v == null) return ''; const ps = postDays[k]; return `<rect x="${(X(i) + 1).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${(H - Bt - Y(v)).toFixed(1)}" rx="2" fill="${ps ? 'var(--text)' : 'var(--bar)'}"><title>${esc(dayLabel(k))}: ${F.int(v)} de alcance${ps ? ' · publicó: ' + esc(ps.map((p) => kindOf(p.kind).one).join(', ')) : ''}</title></rect>`; }).join('');
+  const bars = days.map((k, i) => { const v = valAt[k]; if (v == null) return ''; const ps = postDays[k]; return `<rect x="${(X(i) + 1).toFixed(1)}" y="${Y(v).toFixed(1)}" width="${Math.max(1, bw - 2).toFixed(1)}" height="${(H - Bt - Y(v)).toFixed(1)}" rx="2" fill="${ps ? 'var(--g)' : 'var(--bar)'}"><title>${esc(dayLabel(k))}: ${F.int(v)} de alcance${ps ? ' · publicó: ' + esc(ps.map((p) => kindOf(p.kind).one).join(', ')) : ''}</title></rect>`; }).join('');
   const step = days.length > 20 ? 7 : 2;
   return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="Alcance diario">
     ${[0.5, 1].map((f) => { const t = (max / 1.15) * f; return `<line x1="${L}" x2="${W - R}" y1="${Y(t).toFixed(1)}" y2="${Y(t).toFixed(1)}" stroke="var(--line)"/><text x="${L - 6}" y="${(Y(t) + 4).toFixed(1)}" text-anchor="end" class="ax">${F.short(t)}</text>`; }).join('')}
@@ -425,7 +426,7 @@ function viewCuenta(m) {
   const { r, T, P, d, sc, posts } = m;
   const rate = (t) => (t.reach ? ((t.total_interactions || 0) / t.reach) * 100 : null);
   const rows = [['Alcance', T.reach, P.reach], ['Visualizaciones', T.views, P.views], ['Cuentas que interactuaron', T.accounts_engaged, P.accounts_engaged], ['Interacciones', T.total_interactions, P.total_interactions], ['Tasa de interacción', rate(T), rate(P), true], ['Me gusta', T.likes, P.likes], ['Comentarios', T.comments, P.comments], ['Compartidos', T.shares, P.shares], ['Guardados', T.saves, P.saves], ['Clics en el enlace del perfil', T.profile_links_taps, P.profile_links_taps]];
-  const metrics = `<section class="panel"><h2>Métricas de la cuenta</h2><p class="sub">Feed, reels y stories.</p>
+  const metrics = `<section class="panel wide"><h2>Métricas de la cuenta</h2><p class="sub">Feed, reels y stories.</p>
     <table class="tb"><thead><tr><th>Métrica</th><th>${esc(cap(MES[Number(r.month.slice(5)) - 1]))}</th><th>${esc(cap(MES[Number(r.prevMonth.slice(5)) - 1]))}</th><th>Var.</th></tr></thead><tbody>
     ${rows.map(([l, a, b, isPct]) => { const dl = isPct ? deltaPts(a, b) : delta(a, b); return `<tr><td>${l}</td><td>${isPct ? F.pct(a, 2) : F.int(a)}</td><td class="mut">${isPct ? F.pct(b, 2) : F.int(b)}</td><td>${dspan(dl)}</td></tr>`; }).join('')}
     </tbody></table></section>`;
@@ -488,7 +489,7 @@ function viewCuenta(m) {
   const conv = topics.length ? `<section class="panel"><h2>Comentarios</h2><p class="sub">${sc.topicsNote ? esc(sc.topicsNote) : 'Temas de los comentarios del mes.'}</p>${topics.map(([l, v, tag]) => `<div class="hb ${tag === 'neg' ? 'neg' : ''}"><span>${esc(l)}${tag === 'neg' ? ' · atender' : ''}</span><div><i style="width:${clamp(Number(v) || 0, 0, 100)}%"></i></div><b>${F.int(v)}%</b></div>`).join('')}</section>` : '';
   const stories = d?.stories?.cur || [];
   const st = `<section class="panel"><h2>Stories</h2>${stories.length ? `<dl class="vx"><div><dt>Publicadas</dt><dd>${F.int(stories.length)}</dd></div><div><dt>Días con stories</dt><dd>${F.int(new Set(stories.map((s) => s.date)).size)}</dd></div><div><dt>Alcance promedio</dt><dd>${F.int(avg(stories.map((s) => s.reach)))}</dd></div><div><dt>Respuestas</dt><dd>${F.int(sum(stories.map((s) => s.replies)))}</dd></div></dl>` : `<p class="empty">${d?.stories?.tracking ? 'No hay stories registradas este mes.' : 'Para medir stories hay que conectar Upstash en Vercel.'}</p>`}</section>`;
-  return `<div class="page-h"><div><h1>Cuenta</h1><p class="sub">Todo el detalle de ${esc(monthLong(r.month))}.</p></div></div><div class="panels">${metrics}${followers}${fmt}${pillars}${when}${audience}${conv}${st}</div>`;
+  return `<div class="page-h"><div><span class="tag">/ comunidad</span><h1>Tu comunidad</h1><p class="sub">Quiénes te siguen, de qué hablan y cómo se movió la cuenta en ${esc(monthLong(r.month))}.</p></div></div><div class="panels">${followers}${st}${audience}${conv}${when}${pillars}${fmt}${metrics}</div>`;
 }
 
 /* ------------------------------------------------------------
@@ -497,41 +498,67 @@ function viewCuenta(m) {
 const STATUS = [['todo', 'Por hacer'], ['doing', 'En producción'], ['ready', 'Lista'], ['done', 'Publicada']];
 const statusKey = (m) => 'ideas:' + m.r.month;
 const ideaStatus = (m, i) => LS.get(statusKey(m), {})[i] || 'todo';
+const FMT_TONE = { reels: 'g', car: 'l', img: 's', sto: 'c' };
+const fmtPill = (label) => { const k = kindFromLabel(label); return `<span class="fpill ${FMT_TONE[k]}">${kindOf(k).icon}${esc(label || kindOf(k).one)}</span>`; };
+const VERD = {
+  repetir: ['Repetir', 'g', svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 18, 2.4)],
+  ajustar: ['Ajustar', 's', svg('<path d="M4 7h11M4 17h7M17 4v6M13 14v6M19 7h1M15 17h5"/>', 18, 2.2)],
+  dejar: ['Dejar', 'c', svg('<path d="M6 6l12 12M18 6L6 18"/>', 18, 2.4)]
+};
+
+function ideaDetail(m, x, i, s) {
+  return `<article class="idetail ${FMT_TONE[kindFromLabel(x.formato)]}">
+    <div class="id-top">${fmtPill(x.formato)}<span class="mono">${x.fecha ? esc(cap(dayLong(x.fecha)).toUpperCase()) : 'SIN FECHA'}</span><button type="button" class="ib" data-act="ideaCal" data-v="${i}" aria-label="Cerrar">${IC.close.replace('width="22" height="22"', 'width="18" height="18"')}</button></div>
+    <h3>${esc(x.gancho)}</h3>
+    <div class="id-grid">
+      <div class="id-copy"><p class="mlab">Copy</p><p class="icopy">${esc(x.copy)}</p><p class="id-cta"><span class="mlab">CTA</span>${esc(x.cta)}</p></div>
+      <div class="id-why">
+        <div><p class="mlab">Por qué</p><p>${esc(x.porque)}</p></div>
+        <div class="id-meta"><span><small class="mlab">Pilar</small>${esc(x.pilar)}</span><span><small class="mlab">Objetivo</small>${esc(x.objetivo)}</span></div>
+        <div class="id-act"><select class="istatus ${s}" data-change="status" data-i="${i}" aria-label="Estado de la idea">${STATUS.map(([v, l]) => `<option value="${v}" ${v === s ? 'selected' : ''}>${l}</option>`).join('')}</select><button type="button" class="btn ghost" data-act="copyIdea" data-v="${i}">${state.copied === 'idea' + i ? IC.check + 'Copiado' : IC.copy + 'Copiar copy'}</button></div>
+      </div>
+    </div>
+  </article>`;
+}
 
 function viewPlan(m) {
   const { B, sc, r } = m;
   const nm = monthOnly(r.nextMonth);
-  if (r.partial) return `<section class="plan-h"><h1>Plan de ${esc(nm)}</h1><p class="empty">El plan se arma cuando termina el mes. Elige un mes cerrado.</p></section>`;
+  const title = `<span class="tag">/ plan de ${esc(nm)}</span><h1>Plan de ${esc(nm)}</h1>`;
+  if (r.partial) return `<section class="page-h"><div>${title}</div></section><p class="empty">El plan se arma cuando termina el mes. Elige un mes cerrado.</p>`;
   if (!B || !((B.verdicts || []).length || (B.ideas || []).length)) {
     const s = state.brief[r.month]?.status;
-    return `<section class="plan-h"><h1>Plan de ${esc(nm)}</h1><p class="empty">${s === 'no_storage' ? 'Para guardar el plan hay que conectar Upstash en Vercel.' : `Se genera automáticamente entre el 1 y el 3 de ${esc(nm)}. También se puede generar a mano (ver README).`}</p></section>`;
+    return `<section class="page-h"><div>${title}</div></section><p class="empty">${s === 'no_storage' ? 'Para guardar el plan hay que conectar Upstash en Vercel.' : `Se genera automáticamente entre el 1 y el 3 de ${esc(nm)}. También se puede generar a mano (ver README).`}</p>`;
   }
   const ideas = B.ideas || [];
   const sts = ideas.map((_, i) => ideaStatus(m, i));
   const ready = sts.filter((s) => s === 'ready' || s === 'done').length;
-  const head = `<section class="plan-h"><div><h1>Plan de ${esc(nm)}</h1><p class="sub">A partir de los resultados de ${esc(monthOnly(r.month))}.</p></div>
-    <div class="plan-a"><span class="prog"><b>${ready}/${ideas.length}</b> ideas listas</span><button type="button" class="btn" data-act="copyBrief">${state.copied === 'brief' ? IC.check + 'Copiado' : IC.copy + 'Copiar plan'}</button></div></section>`;
+  const pct = ideas.length ? (ready / ideas.length) * 100 : 0;
+  const head = `<section class="plan-h"><div>${title}<p class="sub">Lo que hay que publicar en ${esc(nm)}, a partir de lo que funcionó en ${esc(monthOnly(r.month))}.</p></div>
+    <div class="plan-a"><div class="prog"><span class="mlab">Ideas listas</span><b>${ready}<small>/${ideas.length}</small></b><div class="pbar"><i style="width:${pct.toFixed(0)}%"></i></div></div><button type="button" class="btn" data-act="copyBrief">${state.copied === 'brief' ? IC.check + 'Copiado' : IC.copy + 'Copiar plan'}</button></div></section>`;
 
-  const V = [['repetir', 'Repetir'], ['ajustar', 'Ajustar'], ['dejar', 'Dejar']];
-  const cols = V.map(([k, l]) => [k, l, (B.verdicts || []).filter((v) => v.accion === k)]).filter((x) => x[2].length);
-  const rules = cols.length ? `<section class="rules">${cols.map(([k, l, list]) => `<div class="rule ${k}"><h2>${l}</h2><ul>${list.map((v) => `<li><p>${esc(v.texto)}</p><small>${esc(v.evidencia)}</small></li>`).join('')}</ul></div>`).join('')}</section>` : '';
+  // 1. Reglas
+  const cols = Object.entries(VERD).map(([k, v]) => [k, v, (B.verdicts || []).filter((x) => x.accion === k)]).filter((x) => x[2].length);
+  const rules = cols.length ? `<section class="sec"><div class="sec-h"><span class="tag">/ reglas</span><h2>Qué repetir, qué ajustar y qué dejar</h2></div>
+    <div class="rules">${cols.map(([k, [l, tone, icon], list]) => `<div class="rule ${tone}">
+      <div class="rule-h"><span class="ricon">${icon}</span><h3>${l}</h3><span class="rn">${list.length}</span></div>
+      <ul>${list.map((v) => `<li><p>${esc(v.texto)}</p><small>${esc(v.evidencia)}</small></li>`).join('')}</ul></div>`).join('')}</div></section>` : '';
 
+  // 2. Mix y líneas
   const recos = (sc.recos || []).filter((x) => Array.isArray(x) && x[2]);
   const mix = (sc.mix || []).filter((x) => Array.isArray(x) && x[1] > 0);
-  const lines = recos.length ? `<section class="panel wide"><div class="ph-h"><h2>Líneas de contenido</h2>${mix.length ? `<p class="mixl">Mix del feed: ${mix.map(([l, v]) => `<b>${esc(l)} ${F.int(v)}%</b>`).join(' · ')}</p>` : ''}</div>
-    <div class="scroll"><table class="tb"><thead><tr><th>Línea</th><th>Formato</th><th>Frecuencia</th><th>Objetivo</th><th>Por qué</th></tr></thead><tbody>${recos.map(([f, fr, t, dsc, g]) => `<tr><td><b>${esc(t)}</b></td><td>${esc(f)}</td><td>${esc(fr)}</td><td>${esc(g)}</td><td class="mut">${esc(dsc)}</td></tr>`).join('')}</tbody></table></div></section>` : '';
+  const mixTot = sum(mix.map((x) => x[1])) || 1;
+  const mixHtml = mix.length ? `<div class="mix"><p class="mlab">Mix del feed</p><div class="mixbar">${mix.map(([l, v]) => `<i class="${FMT_TONE[kindFromLabel(l)]}" style="flex:${v}" title="${esc(l)} ${F.int(v)}%"></i>`).join('')}</div>
+    <div class="mixl">${mix.map(([l, v]) => `<div><span class="sw ${FMT_TONE[kindFromLabel(l)]}"></span><b>${F.int((v / mixTot) * 100)}%</b><small>${esc(l)}</small></div>`).join('')}</div></div>` : '';
+  const lines = recos.length || mix.length ? `<section class="sec"><div class="sec-h"><span class="tag">/ qué publicar</span><h2>Las líneas de contenido</h2></div>
+    ${mixHtml}
+    <div class="lines">${recos.map(([f, fr, t, dsc, g]) => `<article class="line ${FMT_TONE[kindFromLabel(f)]}">
+      <div class="line-t">${fmtPill(f)}<span class="freq">${esc(fr)}</span></div>
+      <h3>${esc(t)}</h3><p>${esc(dsc)}</p>
+      <p class="goal"><span class="mlab">Objetivo</span>${esc(g)}</p></article>`).join('')}</div></section>` : '';
 
-  const open = state.idea;
-  const listHtml = `<div class="ilist">${ideas.map((x, i) => { const s = sts[i]; const k = kindFromLabel(x.formato); return `<div class="irow ${s} ${open === i ? 'open' : ''}">
-      <button type="button" class="ihead" data-act="idea" data-v="${i}" aria-expanded="${open === i}">
-        <span class="ithumb">${media({ id: 'idea' + i, gancho: x.gancho }, { text: false })}<i>${kindOf(k).icon}</i></span>
-        <span class="idate">${x.fecha ? esc(dayLabel(x.fecha)) : '—'}<small>${x.fecha ? esc(DOW[dowIdx(x.fecha)]) : ''}</small></span>
-        <span class="ititle"><b>${esc(x.gancho)}</b><small>${esc(x.formato)} · ${esc(x.pilar)} · ${esc(x.objetivo)}</small></span>
-        <span class="ichev">${IC.down}</span>
-      </button>
-      <select class="istatus ${s}" data-change="status" data-i="${i}" aria-label="Estado de la idea">${STATUS.map(([v, l]) => `<option value="${v}" ${v === s ? 'selected' : ''}>${l}</option>`).join('')}</select>
-      ${open === i ? `<div class="ibody"><div><h3>Copy</h3><p class="icopy">${esc(x.copy)}</p><p><span class="lbl">CTA</span> ${esc(x.cta)}</p></div><div><h3>Por qué</h3><p class="mut">${esc(x.porque)}</p><button type="button" class="btn ghost" data-act="copyIdea" data-v="${i}">${state.copied === 'idea' + i ? IC.check + 'Copiado' : IC.copy + 'Copiar copy'}</button></div></div>` : ''}
-    </div>`; }).join('')}</div>`;
+  // 3. Ideas: calendario primero
+  const open = state.idea != null && ideas[state.idea] ? state.idea : null;
   const k = r.nextMonth;
   const [y, mo] = k.split('-').map(Number);
   const lead = (new Date(y, mo - 1, 1).getDay() + 6) % 7, last = new Date(y, mo, 0).getDate();
@@ -539,10 +566,29 @@ function viewPlan(m) {
   ideas.forEach((x, i) => { if (x.fecha?.startsWith(k)) (byDay[Number(x.fecha.slice(8, 10))] = byDay[Number(x.fecha.slice(8, 10))] || []).push([x, i]); });
   let cal = DOW.map((d) => `<span class="ch">${d}</span>`).join('');
   for (let i = 0; i < lead; i++) cal += '<span class="cd off"></span>';
-  for (let dd = 1; dd <= last; dd++) cal += `<div class="cd"><span class="cn">${dd}</span>${(byDay[dd] || []).map(([x, i]) => `<button type="button" class="ci ${sts[i]}" data-act="ideaCal" data-v="${i}"><i>${kindOf(kindFromLabel(x.formato)).icon}</i><span>${esc(x.gancho)}</span></button>`).join('')}</div>`;
-  const board = ideas.length ? `<section class="panel wide"><div class="ph-h"><h2>Ideas para ${esc(nm)}</h2><div class="chips"><button type="button" data-act="ideaMode" data-v="list" aria-pressed="${state.ideaMode === 'list'}">Lista</button><button type="button" data-act="ideaMode" data-v="cal" aria-pressed="${state.ideaMode === 'cal'}">Calendario</button></div></div>
-    ${state.ideaMode === 'cal' ? `<div class="cal">${cal}</div>` : listHtml}</section>` : '';
-  return head + rules + `<div class="panels">${lines}${board}</div>`;
+  for (let dd = 1; dd <= last; dd++) {
+    const items = byDay[dd] || [];
+    cal += `<div class="cd ${items.length ? 'has' : ''}"><span class="cn">${dd}</span>${items.map(([x, i]) => `<button type="button" class="ci ${FMT_TONE[kindFromLabel(x.formato)]} ${sts[i]} ${open === i ? 'on' : ''}" data-act="ideaCal" data-v="${i}" aria-pressed="${open === i}"><span class="ci-k">${kindOf(kindFromLabel(x.formato)).icon}<em>${esc(x.formato)}</em></span><span class="ci-t">${esc(x.gancho)}</span>${sts[i] !== 'todo' ? `<span class="ci-s">${esc(STATUS.find((z) => z[0] === sts[i])[1])}</span>` : ''}</button>`).join('')}</div>`;
+  }
+  const trail = (7 - ((lead + last) % 7)) % 7;
+  for (let i = 0; i < trail; i++) cal += '<span class="cd off"></span>';
+  const usedKinds = [...new Set(ideas.map((x) => kindFromLabel(x.formato)))];
+  const legend = `<div class="clegend">${usedKinds.map((kk) => `<span><i class="sw ${FMT_TONE[kk]}"></i>${kindOf(kk).many}</span>`).join('')}<span class="mut">Toca una idea para ver el copy.</span></div>`;
+
+  const listHtml = `<div class="ilist">${ideas.map((x, i) => { const s = sts[i]; return `<div class="irow ${s} ${open === i ? 'open' : ''}">
+      <button type="button" class="ihead" data-act="idea" data-v="${i}" aria-expanded="${open === i}">
+        <span class="idate">${x.fecha ? esc(String(parse(x.fecha).getDate())) : '—'}<small>${x.fecha ? esc(DOW[dowIdx(x.fecha)]) : ''}</small></span>
+        ${fmtPill(x.formato)}
+        <span class="ititle"><b>${esc(x.gancho)}</b><small>${esc(x.pilar)} · ${esc(x.objetivo)}</small></span>
+        <span class="ichev">${IC.down}</span>
+      </button>
+      <select class="istatus ${s}" data-change="status" data-i="${i}" aria-label="Estado de la idea">${STATUS.map(([v, l]) => `<option value="${v}" ${v === s ? 'selected' : ''}>${l}</option>`).join('')}</select>
+    </div>${open === i ? ideaDetail(m, x, i, s) : ''}`; }).join('')}</div>`;
+
+  const board = ideas.length ? `<section class="sec"><div class="sec-h split"><div><span class="tag">/ ideas</span><h2>Ideas para ${esc(nm)}</h2></div>
+      <div class="seg" role="group" aria-label="Vista"><button type="button" data-act="ideaMode" data-v="cal" aria-pressed="${state.ideaMode !== 'list'}">Calendario</button><button type="button" data-act="ideaMode" data-v="list" aria-pressed="${state.ideaMode === 'list'}">Lista</button></div></div>
+    ${state.ideaMode === 'list' ? listHtml : `${legend}<div class="cal">${cal}</div>${open != null ? ideaDetail(m, ideas[open], open, sts[open]) : ''}`}</section>` : '';
+  return head + board + rules + lines;
 }
 
 /* ------------------------------------------------------------
@@ -551,7 +597,7 @@ function viewPlan(m) {
 function view() {
   const m = model();
   const accent = CONFIG.product?.accent;
-  const body = !m.d ? '<p class="empty">Cargando Instagram…</p>' : state.view === 'cuenta' ? viewCuenta(m) : state.view === 'plan' ? viewPlan(m) : state.view === 'posts' ? viewPosts(m) : viewResumen(m);
+  const body = !m.d ? '<p class="empty">Cargando Instagram…</p>' : state.view === 'comunidad' ? viewCuenta(m) : state.view === 'plan' ? viewPlan(m) : state.view === 'publicaciones' ? viewPosts(m) : viewResumen(m);
   return `<div class="app ${state.theme === 'dark' ? 'dark' : 'light'}"${accent && /^#[0-9a-f]{3,8}$/i.test(accent) ? ` style="--accent:${accent}"` : ''}>
     ${viewSide(m)}
     <div class="main">
@@ -634,7 +680,7 @@ const ACTIONS = {
   month: (v) => { const n = shiftMonth(state.month, Number(v)); if (n < minMonth() || n > thisMonth()) return; state.month = n; reloadData(); },
   filter: (v) => { state.filter = v; state.find = null; render(); },
   find: (v) => { state.find = state.find === Number(v) ? null : Number(v); state.filter = 'all'; render(); },
-  goFind: (v) => { state.find = Number(v); state.filter = 'all'; state.sort = 'date'; if (location.hash === '#posts') { render(); window.scrollTo(0, 0); } else location.hash = 'posts'; },
+  goFind: (v) => { state.find = Number(v); state.filter = 'all'; state.sort = 'date'; if (location.hash === '#publicaciones') { render(); window.scrollTo(0, 0); } else location.hash = 'publicaciones'; },
   metric: (v) => { state.metric = v; render(); },
   sort: (v) => { state.sort = v; render(); },
   post: (v) => { state.post = v; state.slide = 0; render(); },
@@ -642,7 +688,7 @@ const ACTIONS = {
   nav: (v) => { const ps = model().posts; const i = ps.findIndex((p) => p.id === state.post); const j = i + Number(v); if (i >= 0 && j >= 0 && j < ps.length) { state.post = ps[j].id; state.slide = 0; render(); } },
   slide: (v) => { state.slide = Math.max(0, state.slide + Number(v)); render(); },
   idea: (v) => { state.idea = state.idea === Number(v) ? null : Number(v); render(); },
-  ideaCal: (v) => { state.ideaMode = 'list'; state.idea = Number(v); render(); },
+  ideaCal: (v) => { state.idea = state.idea === Number(v) ? null : Number(v); render(); },
   ideaMode: (v) => { state.ideaMode = v; render(); },
   status: (v, el) => { const m = model(); const all = LS.get(statusKey(m), {}); all[el?.dataset?.i ?? 0] = v; LS.set(statusKey(m), all); render(); },
   copyIdea: (v) => { const x = model().B?.ideas?.[Number(v)]; if (x) copy(x.copy, 'idea' + v); },
