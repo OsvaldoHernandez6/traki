@@ -5,28 +5,34 @@
     "accent": ""
   },
   "client": {
-    "name": "NOMBRE DEL CLIENTE",
+    "name": "Cuando Quieras",
+    "instagram": "cuandoquierascl",
     "logo": ""
   },
   "locale": "es-CL",
   "timezone": "America/Santiago",
   "brand": {
-    "description": "Qué vende la marca y cómo",
-    "audience": "A quién le habla",
-    "tone": "Cómo habla (ej: cercano, con humor, sin tecnicismos)",
+    "description": "Agencia de marketing digital: Marca, Performance y E-commerce. Acompañamiento 100% personalizado, cada cliente con una persona dedicada (relación 1:1). Herramientas propias hechas con IA: Monitor (el ecosistema digital del cliente en tiempo real) y Radar (análisis de competencia). También Auditoría, Clases de performance y Meta Ads, y asesoría a emprendedores.",
+    "audience": "Marcas y emprendedores en Chile que quieren crecer en digital (performance, e-commerce y marca), y agencias de publicidad",
+    "tone": "Cercano, directo y personalizado; habla como alguien que acompaña 1:1, sin tecnicismos innecesarios",
     "pillars": [
-      "Pilar 1",
-      "Pilar 2",
-      "Pilar 3"
+      "Marca: estrategia, propuesta de valor y campañas",
+      "Performance: Meta, Google, TikTok y Pinterest, con medición GA4/GTM 100% transparente",
+      "E-commerce: tiendas, mailing y descuentos",
+      "Herramientas propias con IA: Monitor y Radar",
+      "Clases y asesoría"
     ],
     "avoid": [
-      "Lo que nunca se dice o se muestra"
+      "Decir \"sin letra chica\"",
+      "Comunicar la agencia como hecha por una sola persona",
+      "Mencionar un límite de 6 marcas o clientes",
+      "Llamar \"servicios\" a las especialidades"
     ],
-    "socialGoal": "Objetivo de Instagram"
+    "socialGoal": "Posicionar a Cuando Quieras como agencia cercana y con herramientas propias de IA, y generar contactos de marcas interesadas"
   },
   "strategy": {
     "default": {
-      "businessObjective": "Objetivo de negocio del cliente"
+      "businessObjective": "Conseguir nuevos clientes para las especialidades y vender Radar"
     }
   },
   "social": {

@@ -15,7 +15,7 @@ Un repo y un proyecto de Vercel por cliente. Lo que cambia entre clientes vive e
 ## 1. Publicar un cliente nuevo
 
 1. Sube estos archivos a un repo **privado** en GitHub.
-2. Edita `config.json`: `product` (nombre, logo y color del producto), `client.name`, `client.logo` (opcional), `timezone` y el bloque `brand` (descripción, público, tono, pilares, qué evitar, objetivo). Mientras mejor sea `brand`, mejores ideas.
+2. Edita `config.json`: `product` (nombre, logo y color del producto), `client.name`, `client.instagram` (usuario de Instagram sin @), `client.logo` (opcional), `timezone` y el bloque `brand` (descripción, público, tono, pilares, qué evitar, objetivo). Mientras mejor sea `brand`, mejores ideas.
 3. Vercel → *Add New → Project* → importa el repo → Framework preset **Other** → Deploy.
 4. Vercel → Storage → conecta **Upstash (Redis)**. Guarda stories, seguidores y los briefs.
 5. Variables de entorno (Settings → Environment Variables) y luego **Redeploy**:
@@ -23,7 +23,7 @@ Un repo y un proyecto de Vercel por cliente. Lo que cambia entre clientes vive e
 | Variable | Valor |
 |---|---|
 | `META_ACCESS_TOKEN` | Token del usuario del sistema con `instagram_basic`, `instagram_manage_insights`, `instagram_manage_comments`, `pages_show_list`, `pages_read_engagement` |
-| `META_PAGE_ID` | ID de la página de Facebook vinculada (o `META_IG_USER_ID` directo) |
+| `META_PAGE_ID` | Opcional si `client.instagram` está definido. ID de la página de Facebook vinculada (o `META_IG_USER_ID` directo) |
 | `ANTHROPIC_API_KEY` | API key de Claude (console.anthropic.com) |
 | `BRIEF_SECRET` | Clave que inventas para generar el brief a mano |
 | `CRON_SECRET` | Opcional: protege la tarea diaria |
@@ -39,6 +39,8 @@ Un repo y un proyecto de Vercel por cliente. Lo que cambia entre clientes vive e
 - `/api/cron-instagram` → `ok: true`. Responde `no_storage` si falta Upstash.
 - `/api/social-brief?month=2026-11&dry=1&key=TU_BRIEF_SECRET` → los datos que se enviarían a Claude, sin gastar.
 - `/api/social-brief?month=2026-11&generate=1&key=TU_BRIEF_SECRET` → genera (o regenera) el brief.
+
+Cada cuenta guarda su historial en Redis con su propio prefijo (`ig:<cuenta>:`), así que cambiar `client.instagram` no mezcla datos de clientes.
 
 Errores de Meta: `190` token inválido · `100` o `200` el usuario del sistema no tiene asignada la página o la cuenta de Instagram.
 
